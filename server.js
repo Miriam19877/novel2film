@@ -344,7 +344,7 @@ const server = http.createServer(async (req, res) => {
     }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
     const t = tokenInfo();
     const cred = !t.hasToken ? '缺失（请运行 npm run login）' : t.expired ? `已过期（${t.expiresText}，请运行 npm run login）` : `有效至 ${t.expiresText}`;
     console.log(`\n  AIGC 小说影视化流水线\n  → http://localhost:${PORT}\n  凭证：${cred}\n`);

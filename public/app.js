@@ -672,6 +672,14 @@ async function init() {
     await loadSample(true);
     runAll();
   }
+  // ?selftest=empty|invalid：验收用，自动清空/填垃圾内容并点一次「一键跑通」，用于截图失败提示
+  const st = qs.get('selftest');
+  if (st === 'empty' || st === 'invalid') {
+    $('#mockMode').checked = false;
+    ta.value = st === 'empty' ? '' : 'hello world';
+    ta.dispatchEvent(new Event('input'));
+    setTimeout(() => $('#btnRun').click(), 500);   // 等监听器绑定完成再触发
+  }
 
   $('#btnRun').addEventListener('click', runAll);
   $('#model').addEventListener('change', (e) => {
