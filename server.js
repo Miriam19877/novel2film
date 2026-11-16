@@ -102,8 +102,8 @@ function errWithCode(code, message) {
 function classify(e) {
     const m = String((e && e.message) || e);
     if (e && e.code) return { code: e.code, message: m };
-    if (/不符合契约/.test(m)) return { code: 'BAD_JSON', message: '模型返回的不是合法 JSON（已自动重试 3 次），请点击重试' };
-    if (/abort|超时|中断|timed? ?out/i.test(m)) return { code: 'TIMEOUT', message: '模型响应超时，请点击重试' };
+    if (/不符合契约/.test(m)) return { code: 'BAD_JSON', message: '模型返回格式错误（已重试 2 次）' };
+    if (/abort|超时|中断|timed? ?out/i.test(m)) return { code: 'TIMEOUT', message: '模型接口长时间无响应，请检查凭证后重试' };
     if (/401|403|unauthor|auth|token|登录|credential/i.test(m)) return { code: 'AUTH', message: '模型接口未授权：请在项目目录运行 node login.js 重新登录，或先勾选「离线样本」演示' };
     if (/ENOENT|spawn|ECONN|ENET|fetch failed|network/i.test(m)) return { code: 'NETWORK', message: '连不上模型接口，请检查网络，或先勾选「离线样本」演示' };
     return { code: 'MODEL_ERROR', message: m.slice(0, 400) };
