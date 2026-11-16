@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIGC 小说影视化流水线</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">影</div>
+    <div>
+      <h1>AIGC 小说影视化流水线</h1>
+      <p class="sub">小说理解与角色档案 → 剧本对白 → 分镜描述 ｜ 课题 VC04</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="chip" id="chipModel">模型 hy3</span>
+    <span class="chip" id="chipEngine">引擎检测中…</span>
+    <span class="chip" id="chipToken">凭证检查中…</span>
+    <button class="btn ghost" id="btnExportJson" disabled>导出 JSON</button>
+    <button class="btn ghost" id="btnExportMd" disabled>导出 Markdown</button>
+  </div>
+</header>
+
+<main>
+  <!-- ① 文本输入模块 -->
+  <section class="panel input-panel">
+    <div class="panel-head">
+      <h2>① 粘贴小说原文</h2>
+      <span class="hint">示例：郑振铎《家庭的故事·压岁钱》（已进入公有领域）</span>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <textarea id="text" placeholder="把短篇小说全文粘贴到这里（建议 2 千字以内，长文会自动分段扫描）"></textarea>
+    <div class="input-foot">
+      <span class="counter"><b id="count">0</b> 字</span>
+      <label class="file-btn">导入 txt<input type="file" id="file" accept=".txt,.md" hidden /></label>
+      <button class="btn ghost" id="btnSample">载入示例文本</button>
+      <label class="switch">模型
+        <select id="model">
+          <option value="hy3">hy3（质量）</option>
+          <option value="deepseek-v4.1-flash">deepseek-v4.1-flash（快）</option>
+          <option value="glm-5.3">glm-5.3</option>
+          <option value="kimi-k2.6">kimi-k2.6</option>
+        </select>
+      </label>
+      <label class="switch"><input type="checkbox" id="mockMode" /> 离线样本演示（不调用模型）</label>
+      <button class="btn primary" id="btnRun">一键跑通</button>
+    </div>
+  </section>
+
+  <!-- 流水线：③ 展示面板 -->
+  <section class="pipeline">
+    <div class="stage" data-stage="1">
+      <div class="stage-head">
+        <span class="num">1</span>
+        <div class="titles">
+          <h3>小说理解与角色档案</h3>
+          <p class="contract">输入：小说原文 ｜ 输出：novel + characters[] + scenes[]</p>
+        </div>
+        <span class="badge idle" data-badge="1">待运行</span>
+        <button class="btn ghost small" data-rerun="1" disabled>重跑</button>
+      </div>
+      <div class="progress" hidden>
+        <div class="bar"><i></i></div><span class="pct">0%</span>
+        <pre class="logs"></pre>
+      </div>
+      <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+      <div class="errbox" hidden></div>
+      <div class="out"></div>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <div class="stage" data-stage="2">
+      <div class="stage-head">
+        <span class="num">2</span>
+        <div class="titles">
+          <h3>剧本与对白</h3>
+          <p class="contract">输入：阶段1 的 characters + scenes ｜ 输出：dialogue[]（speaker/line/tone/emotion）</p>
+        </div>
+        <span class="badge idle" data-badge="2">待运行</span>
+        <button class="btn ghost small" data-rerun="2" disabled>重跑</button>
+      </div>
+      <div class="progress" hidden>
+        <div class="bar"><i></i></div><span class="pct">0%</span>
+        <pre class="logs"></pre>
+      </div>
+      <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+      <div class="errbox" hidden></div>
+      <div class="out"></div>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <div class="stage" data-stage="3">
+      <div class="stage-head">
+        <span class="num">3</span>
+        <div class="titles">
+          <h3>分镜描述</h3>
+          <p class="contract">输入：阶段2 的 dialogue + 阶段1 角色/场景 ｜ 输出：shot[]（景别/机位/画面/台词）</p>
+        </div>
+        <span class="badge idle" data-badge="3">待运行</span>
+        <button class="btn ghost small" data-rerun="3" disabled>重跑</button>
+      </div>
+      <div class="progress" hidden>
+        <div class="bar"><i></i></div><span class="pct">0%</span>
+        <pre class="logs"></pre>
+      </div>
+      <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+      <div class="errbox" hidden></div>
+      <div class="out"></div>
+    </div>
+  </section>
+
+  <!-- ⑦ 对照表模块 -->
+  <section class="panel table-panel">
+    <div class="panel-head">
+      <h2>④ 对照表：原文片段 → 剧本对白 → 分镜描述</h2>
+      <span class="hint" id="tableStat">尚未生成</span>
+    </div>
+    <div class="banner soft" id="tableWarn" hidden></div>
+    <div class="table-wrap">
+      <table id="crossTable">
+        <thead><tr><th style="width:30%">原文片段</th><th style="width:30%">剧本对白</th><th>分镜描述</th></tr></thead>
+        <tbody><tr class="empty-row"><td colspan="3">点击「一键跑通」后在此生成对照表（要求不少于 10 条）</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>产物落盘：data/runs/ ｜ 三阶段 JSON 契约由服务端校验，失败自动重试</span>
+    <span id="runStamp"></span>
+  </footer>
+</main>
+
+<script src="/match.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
