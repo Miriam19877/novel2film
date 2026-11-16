@@ -48,6 +48,16 @@ Key 只存在于服务端 `access-token.txt` / 环境变量，前端拿不到。
 **失败验收 ②**：输入无角色无场景的文本 → 橙色「输入内容不完整，无法提取角色/场景」，阶段1 变红并出现「重试」。
 （前端按中文字符占比预判 + 服务端在阶段1 结果上兜底：`characters < 2 || scenes < 1` 返回 `INSUFFICIENT`）
 
+### 实测脚本（实验3 报告第 4 节的五个步骤）
+
+| 脚本 | 作用 | 输出 |
+| --- | --- | --- |
+| `verify.bat` | 一键跑：成功 1 次 + 空输入 400 + `hello world` 判失败 + 阶段2/3 缺必填 422 + 产物落盘 | `data/verify-output.txt` |
+| `verify-restart.bat` | 关停服务并重开后运行：产物是否仍在、旧任务是否返回 404 | `data/verify-restart-output.txt` |
+
+用法：双击 `start.bat` → 双击 `verify.bat` → 关掉服务窗口 → 再双击 `start.bat` → 双击 `verify-restart.bat`。
+每项输出 `[PASS]` / `[FAIL]`，末尾给出通过数；两个 txt 可直接随报告提交。
+
 ### 引擎说明：模型生成 与 本地解析（降级）
 
 页面顶部有「引擎」徽章，两种模式自动切换：
@@ -117,6 +127,7 @@ novel2film/
 ├─ novel.txt                 # 示例文本《家庭的故事·压岁钱》节选
 ├─ access-token.txt          # 模型凭证（勿外传/勿提交）
 ├─ start.bat / login.bat     # 双击启动服务 / 双击刷新凭证
+├─ verify.bat / verify-restart.bat   # 双击跑实验3 实测（成功/失败/违规/重启持久性）
 ├─ ping.js                   # 模型接口最小连通性诊断（node ping.js [模型名]）
 ├─ selftest.js               # 命令行端到端自测，等价于页面「一键跑通」
 └─ shots/                    # 页面验收截图
