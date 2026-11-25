@@ -224,7 +224,8 @@
           "with": "厨子",
           "relation": "主仆/受服侍"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "大哥",
@@ -289,7 +290,8 @@
           "with": "妈妈",
           "relation": "母子（推测）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "三妹",
@@ -393,7 +395,8 @@
           "with": "妈妈",
           "relation": "母女（推测）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "小弟",
@@ -497,7 +500,8 @@
           "with": "妈妈",
           "relation": "母子（仅提及）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "厨子",
@@ -581,7 +585,8 @@
           "with": "妈妈",
           "relation": "仆与主（推测）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "李嫂",
@@ -618,7 +623,8 @@
           "with": "妈妈",
           "relation": "仆与主（推测）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "二姊",
@@ -661,7 +667,8 @@
           "with": "妈妈",
           "relation": "母女（推测）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "妈妈",
@@ -708,7 +715,8 @@
           "with": "厨子",
           "relation": "主与仆（推测）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     },
     {
       "name": "大人们",
@@ -755,7 +763,8 @@
           "with": "妈妈",
           "relation": "群体包含妈妈等长辈（推测）"
         }
-      ]
+      ],
+      "dialogue_count": 1
     }
   ],
   "scenes": [
