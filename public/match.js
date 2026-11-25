@@ -57,8 +57,8 @@
       }
 
       const result = best && bestShared >= 3 && bestScore >= 0.05
-        ? { quote: trim(best.text, 52), matched: true }
-        : { quote: null, matched: false, based_on: dlg.based_on || '' };
+        ? { quote: trim(best.text, 52), matched: true, score: Math.round(bestScore * 100) / 100 }
+        : { quote: null, matched: false, score: 0, based_on: dlg.based_on || '' };
 
       memo.set(key, result);
       return result;

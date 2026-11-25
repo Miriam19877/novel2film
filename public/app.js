@@ -472,12 +472,13 @@ function buildRows() {
       dlg = script[idx];
     }
     // 「原文片段」必须回溯到用户输入的原著句子，而不是模型的归纳描述
-    const q = dlg ? matcher.quoteFor(dlg) : { quote: null, matched: false };
+    const q = dlg ? matcher.quoteFor(dlg) : { quote: null, matched: false, score: 0 };
     return {
       shot,
       dlg,
       quote: q.quote,
       matched: q.matched,
+      score: q.score || 0,
       based_on: (dlg && dlg.based_on) || '',
     };
   });
@@ -501,9 +502,13 @@ function renderTable() {
 
   const rows = buildRows();
   state.rows = rows;
-  tbody.innerHTML = rows.map(({ shot, dlg, quote, matched, based_on }) => {
+  const LOW_CONF = 0.4;   // 相似度低于此值视为"原文无直接依据"（实测：真实对白 ≥0.68，编造台词 ≤0.33）
+  tbody.innerHTML = rows.map(({ shot, dlg, quote, matched, score, based_on }) => {
+    const lowTag = matched && score < LOW_CONF
+      ? `<span class="quote-low">原文无直接依据（相似度 ${score.toFixed(2)}）</span>`
+      : '';
     const qCell = matched
-      ? `「${esc(quote)}」`
+      ? `「${esc(quote)}」${lowTag}`
       : `<span class="quote">（无直接原句，情节依据：${esc(based_on || '—')}）</span>`;
     const line = dlg ? `<b>${esc(dlg.speaker)}</b>：${esc(dlg.line)}` : esc(shot.line || '—');
     const desc = `<span class="shot-tag">第${esc(shot.shot)}镜</span>${esc(shot.shot_size)} · ${esc(shot.camera || '')}　${esc(shot.action || '')}`;
@@ -511,7 +516,8 @@ function renderTable() {
   }).join('');
 
   const traced = rows.filter((r) => r.matched).length;
-  stat.textContent = `共 ${rows.length} 条 ｜ 原文可回溯 ${traced} 条${rows.length < 10 ? ' ｜ 不足 10 条' : ''}`;
+  const low = rows.filter((r) => r.matched && r.score < LOW_CONF).length;
+  stat.textContent = `共 ${rows.length} 条 ｜ 原文可回溯 ${traced} 条${low ? `（其中低相似度 ${low} 条）` : ''}${rows.length < 10 ? ' ｜ 不足 10 条' : ''}`;
   const warn = $('#tableWarn');
   if (rows.length < 10) {
     warn.hidden = false;
@@ -575,8 +581,9 @@ function exportMd() {
   L.push('', '## 五、分镜表', '', '| 镜号 | 景别 | 机位 | 画面 | 台词 |', '| --- | --- | --- | --- | --- |');
   (state.board || []).forEach((s) => L.push(`| ${s.shot} | ${s.shot_size} | ${s.camera || ''} | ${(s.action || '').replace(/\|/g, '/')} | ${s.line || ''} |`));
   L.push('', '## 六、对照表（原文 → 剧本 → 分镜）', '', '| 原文片段 | 剧本对白 | 分镜描述 |', '| --- | --- | --- |');
-  state.rows.forEach(({ shot, dlg, quote, matched, based_on }) => {
-    const q = matched ? quote : `（无直接原句，情节依据：${based_on || '—'}）`;
+  state.rows.forEach(({ shot, dlg, quote, matched, score, based_on }) => {
+    const low = matched && score < 0.4 ? '〔低相似度，原文无直接依据〕' : '';
+    const q = matched ? quote + low : `（无直接原句，情节依据：${based_on || '—'}）`;
     const l = dlg ? `${dlg.speaker}：${dlg.line}` : shot.line || '';
     const d = `第${shot.shot}镜 ${shot.shot_size} ${shot.camera || ''} ${(shot.action || '').replace(/\|/g, '/')}`;
     L.push(`| ${q.replace(/\|/g, '/')} | ${l.replace(/\|/g, '/')} | ${d} |`);
