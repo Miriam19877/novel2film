@@ -52,17 +52,19 @@ const no = (n, d) => { fail++; say(`[FAIL] ${n}${d ? '  →  ' + d : ''}`); };
     }
     say('');
 
-    say('② 旧任务状态');
+    say('② 旧任务状态（任务状态已持久化，重启后应恢复而非 404）');
     const r = await fetch(BASE + '/api/job/' + jobId).then(async (x) => ({ code: x.status, json: await x.json() }));
-    say(`   GET /api/job/${jobId} → ${r.code} ${JSON.stringify(r.json)}`);
-    if (r.code === 404 && r.json.error && r.json.error.code === 'NO_JOB') {
-        ok('2. 旧任务状态不持久（设计取舍）', '404 NO_JOB，产物不受影响');
+    say(`   GET /api/job/${jobId} → ${r.code} status=${r.json.status} error=${JSON.stringify(r.json.error)}`);
+    if (r.code === 200 && r.json.status === 'success' && r.json.output && (r.json.output.characters || []).length) {
+        ok('2. 重启后任务状态已恢复', `status=success，输出完整（角色 ${(r.json.output.characters || []).length} 个），不再返回 NO_JOB`);
+    } else if (r.code === 200 && r.json.status === 'failed' && r.json.error && r.json.error.code === 'INTERRUPTED') {
+        ok('2. 重启后任务状态已恢复（中断任务按约定判 INTERRUPTED）', r.json.error.message);
     } else {
-        no('2. 旧任务状态', '期望 404 NO_JOB');
+        no('2. 重启后任务状态', '期望 200 且任务恢复（success 或 INTERRUPTED）');
     }
 
     say('');
-    say('结论：产物持久（JSON 文件在磁盘），任务进度不持久（内存队列）。与报告第 4 节⑤ 一致。');
+    say('结论：产物与任务状态均持久（data/runs/ + data/jobs/），重启后旧任务可查询。');
     done();
 })();
 

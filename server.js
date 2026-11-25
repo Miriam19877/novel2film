@@ -37,6 +37,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const RUNS_DIR = path.join(ROOT, 'data', 'runs');
+const JOBS_DIR = path.join(ROOT, 'data', 'jobs');   // 任务状态持久化目录
 const CACHE_ROOT = path.join(ROOT, 'data', 'cache');
 const MOCK_DIR = path.join(ROOT, 'pipeline', 'mock');
 const TOKEN_FILE = path.join(ROOT, 'access-token.txt');
@@ -78,6 +79,36 @@ const MIME = {    '.html': 'text/html; charset=utf-8',
 
 // ============================ 任务队列（串行，保证进度不串台） ============================
 const jobs = new Map();
+
+// 任务状态持久化：每次状态变化写入 data/jobs/<id>.json，重启后恢复，
+// 解决"产物持久、任务状态不持久"的历史取舍。已入驻务查询不再返回 NO_JOB。
+fs.mkdirSync(JOBS_DIR, { recursive: true });
+
+function persist(job) {
+    try {
+        const { watchdog, ...rest } = job;               // watchdog 是定时器，不能序列化
+        fs.writeFileSync(path.join(JOBS_DIR, `${job.id}.json`), JSON.stringify(rest, null, 2), 'utf8');
+    } catch (e) { console.error('[persist] 写任务状态失败:', e.message); }
+}
+
+(function loadJobs() {
+    let files = [];
+    try { files = fs.readdirSync(JOBS_DIR).filter((f) => f.endsWith('.json')); } catch (_) { }
+    for (const f of files) {
+        try {
+            const job = JSON.parse(fs.readFileSync(path.join(JOBS_DIR, f), 'utf8'));
+            if (job.status === 'queued' || job.status === 'running') {
+                // 上次进程退出时还没跑完的任务无法续跑，按约定判 INTERRUPTED
+                job.status = 'failed';
+                job.error = { code: 'INTERRUPTED', message: '服务已重启，该任务被中断，请重新提交' };
+                job.endedAt = job.endedAt || Date.now();
+                persist(job);
+            }
+            jobs.set(job.id, job);
+        } catch (e) { console.error('[loadJobs] 跳过损坏文件', f, e.message); }
+    }
+    if (jobs.size) console.log(`[jobs] 已恢复 ${jobs.size} 个历史任务状态`);
+})();
 let chain = Promise.resolve();
 
 function newJob(stage, input) {
@@ -90,6 +121,7 @@ function newJob(stage, input) {
         createdAt: Date.now(), startedAt: 0, endedAt: 0,
     };
     jobs.set(id, job);
+    persist(job);
     return job;
 }
 
@@ -113,6 +145,7 @@ function schedule(job, task) {
     chain = chain.then(async () => {
         job.status = 'running';
         job.startedAt = Date.now();
+        persist(job);
         // 看门狗：模型接口挂起（常见于凭证过期）时，主动把任务判为超时，页面才有重试入口
         job.watchdog = setTimeout(() => {
             if (job.status !== 'running') return;
@@ -122,6 +155,7 @@ function schedule(job, task) {
                 message: '模型接口长时间无响应（凭证可能已过期）。请运行 npm run login 重新登录，或先勾选「离线样本演示」',
             };
             job.endedAt = Date.now();
+            persist(job);
         }, JOB_TIMEOUT_MS);
 
         core.setReporter((msg) => {
@@ -146,6 +180,7 @@ function schedule(job, task) {
             clearTimeout(job.watchdog);
             core.setReporter(null);
             job.endedAt = job.endedAt || Date.now();
+            persist(job);
         }
     });
     return job;
