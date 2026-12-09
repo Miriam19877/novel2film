@@ -343,6 +343,10 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'POST' && /^\/api\/stage\/[123]$/.test(p)) {
             const stage = Number(p.slice(-1));
             const body = await readBody(req);
+            // 约定 docs/api.md：engine 只能是 model / local，其他值 400 INVALID_PARAM
+            if (body && body.engine !== undefined && body.engine !== 'model' && body.engine !== 'local') {
+                return send(res, 400, { error: { code: 'INVALID_PARAM', message: '参数不合法：engine 只能是 model 或 local' } });
+            }
             const job = stage === 1 ? startStage1(body) : stage === 2 ? startStage2(body) : startStage3(body);
             return send(res, 202, { jobId: job.id, stage });
         }

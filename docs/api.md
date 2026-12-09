@@ -19,7 +19,7 @@ Content-Type: application/json
 | --- | --- | --- | --- |
 | `text` | string | 是 | 小说原文。去掉首尾空白后长度 ≥ 1；建议 ≤ 2 万字，超长自动分段扫描 |
 | `model` | string | 否 | 模型名，缺省 `hy3`；仅模型模式生效 |
-| `engine` | string | 否 | `model` / `local`；缺省按凭证状态自动选择 |
+| `engine` | string | 否 | `model` / `local`（白名单，其他值返回 `INVALID_PARAM`）；缺省按凭证状态自动选择 |
 
 请求示例：
 
@@ -83,6 +83,7 @@ Content-Type: application/json
 | 错误码 | HTTP | 触发条件 | 给使用者看的提示文字 |
 | --- | --- | --- | --- |
 | `EMPTY_INPUT` | 400 | `text` 为空或全为空白 | 请先输入小说内容 |
+| `INVALID_PARAM` | 400 | `engine` 不在 `model`/`local` 白名单内 | 参数不合法：engine 只能是 model 或 local |
 | `INSUFFICIENT` | 422 | 抽到 `characters < 2` 或 `scenes < 1` | 输入内容不完整，无法提取角色/场景（抽到角色 0 个、场景 0 个） |
 | `BAD_JSON` | 500 | 模型输出无法解析，已重试 2 次 | 模型返回格式错误（已重试 2 次） |
 | `TIMEOUT` | 500 | 单阶段超过 6 分钟 | 模型接口长时间无响应，请检查凭证后重试 |
