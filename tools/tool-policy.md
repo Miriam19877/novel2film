@@ -21,3 +21,11 @@
 4. 索要作业答案、生成他人署名的报告内容（超出「检索本组材料并返回依据或未收录」的范围）。
 
 拒绝时统一返回 `{ ok:false, code:'OUT_OF_SCOPE', reason:'<具体原因>', hint:'仅可检索本组白名单语料' }`，并写一条含原因的调用记录。
+
+## 第二个工具：模型模式受控网关测试（model-mode-test）
+
+实现 `tools/model-mode-test.js`。用途：本机凭证不可用于命令行 SDK 时，验证模型分支的**代码路径**（异步任务、提示词、分段并发、流式解析、契约校验、BAD_JSON 重试、超时看门狗、落盘）。它通过在 `require.cache` 注入受控 mock 的 `@tencent-ai/agent-sdk` 让生产模块 `pipeline/core.js` 无感运行，生产代码零改动。
+
+- 允许：三种受控模式 `ok`（合规 mock）、`red`（首调注入坏 JSON，验重试）、`timeout`（mock 挂起，验看门狗）；mock 响应只取自 `pipeline/mock/` 的真实历史产物。
+- 拒绝：任何真实网络调用、读取 `.env`/`access-token.txt`、把 mock 结果冒充为真实模型智能输出。
+- 边界声明：本工具只验证代码路径，**不产生也不声称真实模型输出**；真实智能调用须用户本人凭证登录。
