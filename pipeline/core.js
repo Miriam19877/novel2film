@@ -584,4 +584,6 @@ module.exports = {
     stage1, stage2, stage3,
     callAI, callAIWithContract, parseJson, validateContract, saveJson,
     setReporter, setConfig, CFG, SCHEMA_TEXT, CATEGORY_ENUM,
+    // 分段纯函数导出，供 tools/longtext-test.js 做无网络的契约测试
+    chunkArray, splitIntoChunks,
 };
