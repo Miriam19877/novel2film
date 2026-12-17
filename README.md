@@ -13,15 +13,22 @@ npm start            # 等价于 node server.js
 # 浏览器打开 http://localhost:3000
 ```
 
-**凭证（模型接口授权）**：页面右上角的凭证徽章会实时显示状态。
+**凭证（模型接口授权）**：页面上方会实时提示凭证状态。
 过期时（网关的行为是静默挂起而非报错，服务端会主动解析 token 的 exp 提前告警，并把任务判为超时而不是无限等待），
-双击 `login.bat` 或运行 `npm run login`，在浏览器里完成授权即可，token 有效期约 1 个月。
-凭证过期期间页面会自动勾选「离线样本演示」，保证演示永远不卡死。
+双击 `login.bat` 完成授权（已登录桌面端时会直接从登录态秒取凭证，无需浏览器）。token 有效期约 1 年。
+
+**让真实模型跑通（两步，均在本机双击）**：
+1. 双击 `login.bat` → 取得凭证写入 `access-token.txt`（已登录则几秒完成）；
+2. 双击 `fix-model.bat` → 自动探测当前账号可用的模型、写入 `model.txt` 并实测。
+   若报「service info not found」或 401，多半是端点/模型名不匹配，重跑这两步即可；
+   服务端与网页每次实时读取这两个文件，无需重启服务，刷新页面生效。
+
+凭证未就绪时页面会自动切到「本地解析引擎」，保证演示不卡死。
 
 快速展示成品界面：直接打开 `http://localhost:3000/?demo=1`（载入示例文本 + 离线样本自动跑一遍）。
 
 依赖 `@tencent-ai/agent-sdk` 与 `node_modules` 已随项目一并提供，无需联网安装。
-模型接口走 CodeBuddy 网关（`CODEBUDDY_BASE_URL`，默认 `https://www.workbuddy.cn/v2`），
+模型接口走 CodeBuddy 网关（`CODEBUDDY_BASE_URL`，默认 `https://www.workbuddy.ai/v2`），
 Key 只存在于服务端 `access-token.txt` / 环境变量，前端拿不到。
 
 ## 一·补充、质量门禁与规则（实验 6）

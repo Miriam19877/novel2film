@@ -3,158 +3,265 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VC04 · AIGC 小说影视化流水线</title>
+<title>AIGC 小说影视化流水线</title>
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
 <div class="cinema-bar top"></div>
 <div class="cinema-bar bottom"></div>
-<header class="topbar">
-  <div class="brand">
-    <div class="logo">影</div>
-    <div>
-      <h1>AIGC 小说影视化流水线</h1>
-      <p class="sub">小说理解与角色档案 → 剧本对白 → 分镜描述</p>
-    </div>
-    <div class="vertical-title">黎明之前·影</div>
+
+<div class="app-shell">
+  <div class="main-col">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">影</div>
+        <div class="brand-text">
+          <h1>AIGC 小说影视化流水线</h1>
+          <p class="sub">小说理解与角色档案 → 剧本对白 → 分镜描述</p>
+        </div>
+      </div>
+      <div class="meta">
+        <button class="btn ghost" id="btnNew">新建</button>
+        <button class="btn ghost" id="btnSave">保存</button>
+        <div class="export-wrap">
+          <button class="btn ghost" id="btnExport" disabled aria-haspopup="true" aria-expanded="false">导出 ▾</button>
+          <div class="export-menu" id="exportMenu" hidden>
+            <button id="btnExportJson" disabled>导出 JSON</button>
+            <button id="btnExportMd" disabled>导出 Markdown</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 总进度：输入 → 理解 → 角色 → 剧本 → 分镜 -->
+      <nav class="flowbar" id="flowbar" aria-label="流程进度">
+        <span class="flow-step" data-flow="0"><i>1</i>输入</span>
+        <span class="flow-line"></span>
+        <span class="flow-step" data-flow="1a"><i>2</i>理解</span>
+        <span class="flow-line"></span>
+        <span class="flow-step" data-flow="1"><i>3</i>角色</span>
+        <span class="flow-line"></span>
+        <span class="flow-step" data-flow="2"><i>4</i>剧本</span>
+        <span class="flow-line"></span>
+        <span class="flow-step" data-flow="3"><i>5</i>分镜</span>
+      </nav>
+
+      <!-- ① 文本输入模块 -->
+      <section class="panel input-panel">
+        <div class="panel-head">
+          <h2>① 粘贴小说原文</h2>
+          <span class="counter" id="counterWrap"><b id="count">0</b> / <span id="limit">2000</span> 字</span>
+        </div>
+        <div class="banner" id="banner" hidden></div>
+        <div class="validate-tip" id="validateTip" hidden></div>
+        <div class="textarea-wrap">
+          <textarea id="text" placeholder="把短篇小说全文粘贴到这里（建议 2 千字以内，长文会自动分段扫描）"></textarea>
+        </div>
+        <!-- 第一行：文本操作 -->
+        <div class="input-row input-row-text">
+          <label class="file-btn">导入 txt<input type="file" id="file" accept=".txt,.md" hidden /></label>
+          <button class="btn ghost" id="btnPaste">粘贴</button>
+          <button class="btn ghost" id="btnSample">载入示例文本</button>
+          <button class="btn ghost" id="btnClear">清空</button>
+          <span class="row-spacer"></span>
+          <span class="validate-state" id="validateState">等待输入</span>
+        </div>
+        <!-- 第二行：模型与生成 -->
+        <div class="input-row input-row-run">
+          <label class="switch model-switch">模型
+            <select id="model">
+              <option value="fast-model">fast-model（快）</option>
+              <option value="default-model">default-model（质量）</option>
+              <option value="balanced-model">balanced-model（均衡）</option>
+              <option value="deepseek-v4.1-flash">deepseek-v4.1-flash</option>
+              <option value="glm-5.3">glm-5.3</option>
+              <option value="kimi-k3.1-pro">kimi-k3.1-pro</option>
+            </select>
+            <button class="help-dot" id="modelHelp" title="模型说明" type="button">?</button>
+          </label>
+          <div class="help-pop" id="helpPop" hidden>
+            <b>快 / 标准 / 高质量</b>
+            <p>fast-model（快）：响应快，适合短篇与快速预览；default-model（质量）：理解更深，适合复杂文本；balanced-model（均衡）：速度与质量兼顾。生成耗时随文本长度增加。</p>
+          </div>
+          <label class="toggle" title="离线样本演示（不调用模型）">
+            <input type="checkbox" id="mockMode" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-label">离线样本</span>
+          </label>
+          <span class="row-spacer"></span>
+          <button class="btn primary" id="btnRun"><span class="run-label">一键跑通</span></button>
+          <button class="btn ghost stop-btn" id="btnStop" hidden>停止</button>
+          <span class="kbd-hint">Ctrl + Enter</span>
+        </div>
+      </section>
+
+      <!-- 胶片条：四个画格（逻辑上画格1/2 同属阶段1，画格3=阶段2，画格4=阶段3） -->
+      <section class="filmstrip">
+        <!-- 画格 01：小说理解（渲染 stage1 的 novel 部分） -->
+        <div class="film" data-film="1" data-status="idle">
+          <div class="film-head">
+            <span class="film-no">01 / 04</span>
+            <div class="titles">
+              <h3>小说理解</h3>
+              <p class="contract">输入：小说原文 ｜ 输出：novel（标题·主题·梗概·结构）</p>
+            </div>
+            <span class="status-icon" data-icon="1a" aria-hidden="true"></span>
+            <span class="seal">已通过</span>
+            <span class="badge idle" data-badge="1a">待运行</span>
+            <div class="card-actions" data-actions="1a" hidden>
+              <button class="icon-btn" data-view="1a" title="查看">查看</button>
+              <button class="icon-btn" data-copy="1a" title="复制">复制</button>
+              <button class="icon-btn" data-rerun="1" title="重新生成">重生成</button>
+            </div>
+          </div>
+          <div class="out" data-part="novel"></div>
+          <button class="expand-btn" data-expand="1a" hidden>展开全文 ▾</button>
+        </div>
+
+        <div class="arrow" aria-hidden="true">▼</div>
+
+        <!-- 画格 02：角色档案（stage1 主交互格：进度/错误/重跑/输入详情在此） -->
+        <div class="film stage" data-film="2" data-stage="1" data-status="idle">
+          <div class="film-head">
+            <span class="film-no">02 / 04</span>
+            <div class="titles">
+              <h3>角色档案</h3>
+              <p class="contract">输出：characters[] + scenes[]（来自原文抽取）</p>
+            </div>
+            <span class="status-icon" data-icon="1" aria-hidden="true"></span>
+            <span class="seal">已通过</span>
+            <span class="badge idle" data-badge="1">待运行</span>
+            <button class="btn ghost small stop-btn" data-stop="1" hidden>停止</button>
+            <button class="btn ghost small rerun-btn" data-rerun="1" hidden>重跑</button>
+          </div>
+          <div class="progress" hidden>
+            <div class="bar"><i></i></div><span class="pct">0%</span>
+            <details class="logs-wrap" open><summary>运行日志</summary><pre class="logs"></pre></details>
+          </div>
+          <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+          <div class="errbox" hidden></div>
+          <div class="out" data-part="roles"></div>
+          <button class="expand-btn" data-expand="1" hidden>展开全文 ▾</button>
+        </div>
+
+        <div class="arrow" aria-hidden="true">▼</div>
+
+        <!-- 画格 03：剧本对白（阶段2） -->
+        <div class="film stage" data-film="3" data-stage="2" data-status="idle">
+          <div class="film-head">
+            <span class="film-no">03 / 04</span>
+            <div class="titles">
+              <h3>剧本对白</h3>
+              <p class="contract">输入：characters + scenes ｜ 输出：dialogue[]（speaker/line/tone/emotion）</p>
+            </div>
+            <span class="status-icon" data-icon="2" aria-hidden="true"></span>
+            <span class="seal">已通过</span>
+            <span class="badge idle" data-badge="2">待运行</span>
+            <button class="btn ghost small stop-btn" data-stop="2" hidden>停止</button>
+            <button class="btn ghost small rerun-btn" data-rerun="2" hidden>重跑</button>
+          </div>
+          <div class="progress" hidden>
+            <div class="bar"><i></i></div><span class="pct">0%</span>
+            <details class="logs-wrap" open><summary>运行日志</summary><pre class="logs"></pre></details>
+          </div>
+          <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+          <div class="errbox" hidden></div>
+          <div class="out"></div>
+          <button class="expand-btn" data-expand="2" hidden>展开全文 ▾</button>
+          <div class="card-actions bottom-actions" data-actions="2" hidden>
+            <button class="icon-btn" data-copy="2" title="复制">复制</button>
+            <button class="icon-btn" data-rerun="2" title="重新生成">重生成</button>
+          </div>
+        </div>
+
+        <div class="arrow" aria-hidden="true">▼</div>
+
+        <!-- 画格 04：分镜描述（阶段3） -->
+        <div class="film stage" data-film="4" data-stage="3" data-status="idle">
+          <div class="film-head">
+            <span class="film-no">04 / 04</span>
+            <div class="titles">
+              <h3>分镜描述</h3>
+              <p class="contract">输入：dialogue + 角色/场景 ｜ 输出：shot[]（景别/机位/画面/台词）</p>
+            </div>
+            <span class="status-icon" data-icon="3" aria-hidden="true"></span>
+            <span class="seal">已通过</span>
+            <span class="badge idle" data-badge="3">待运行</span>
+            <button class="btn ghost small stop-btn" data-stop="3" hidden>停止</button>
+            <button class="btn ghost small rerun-btn" data-rerun="3" hidden>重跑</button>
+          </div>
+          <div class="progress" hidden>
+            <div class="bar"><i></i></div><span class="pct">0%</span>
+            <details class="logs-wrap" open><summary>运行日志</summary><pre class="logs"></pre></details>
+          </div>
+          <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+          <div class="errbox" hidden></div>
+          <div class="out"></div>
+          <button class="expand-btn" data-expand="3" hidden>展开全文 ▾</button>
+          <div class="card-actions bottom-actions" data-actions="3" hidden>
+            <button class="icon-btn" data-copy="3" title="复制">复制</button>
+            <button class="icon-btn" data-rerun="3" title="重新生成">重生成</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑦ 对照表模块 -->
+      <section class="panel table-panel">
+        <div class="panel-head">
+          <h2>④ 对照表：原文片段 → 剧本对白 → 分镜描述</h2>
+          <span class="hint" id="tableStat">尚未生成</span>
+        </div>
+        <div class="banner soft" id="tableWarn" hidden></div>
+        <div class="table-wrap">
+          <table id="crossTable">
+            <thead><tr><th style="width:30%">原文片段</th><th style="width:30%">剧本对白</th><th>分镜描述</th></tr></thead>
+            <tbody><tr class="empty-row"><td colspan="3">点击「一键跑通」后在此生成对照表（要求不少于 10 条）</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <span>产物落盘：data/runs/ ｜ 三阶段 JSON 契约由服务端校验，失败自动重试</span>
+        <span id="runStamp"></span>
+      </footer>
+    </main>
   </div>
-  <div class="meta">
-    <button class="btn ghost" id="btnExportJson" disabled>导出 JSON</button>
-    <button class="btn ghost" id="btnExportMd" disabled>导出 Markdown</button>
-  </div>
-</header>
 
-<main>
-  <!-- ① 文本输入模块 -->
-  <section class="panel input-panel">
-    <div class="panel-head">
-      <h2>① 粘贴小说原文</h2>
-    </div>
-    <div class="banner" id="banner" hidden></div>
-    <textarea id="text" placeholder="把短篇小说全文粘贴到这里（建议 2 千字以内，长文会自动分段扫描）"></textarea>
-    <div class="input-foot">
-      <span class="counter"><b id="count">0</b> 字</span>
-      <label class="file-btn">导入 txt<input type="file" id="file" accept=".txt,.md" hidden /></label>
-      <button class="btn ghost" id="btnSample">载入示例文本</button>
-      <label class="switch">模型
-        <select id="model">
-          <option value="hy3">hy3（质量）</option>
-          <option value="deepseek-v4.1-flash">deepseek-v4.1-flash（快）</option>
-          <option value="glm-5.3">glm-5.3</option>
-          <option value="kimi-k2.6">kimi-k2.6</option>
-        </select>
-      </label>
-      <label class="switch"><input type="checkbox" id="mockMode" /> 离线样本演示（不调用模型）</label>
-      <button class="btn primary" id="btnRun">一键跑通</button>
-    </div>
-  </section>
-
-  <!-- 胶片条：四个画格（逻辑上画格1/2 同属阶段1，画格3=阶段2，画格4=阶段3） -->
-  <section class="filmstrip">
-    <!-- 画格 01：小说理解（渲染 stage1 的 novel 部分） -->
-    <div class="film" data-film="1" data-status="idle">
-      <div class="film-head">
-        <span class="film-no">01 / 04</span>
-        <div class="titles">
-          <h3>小说理解</h3>
-          <p class="contract">输入：小说原文 ｜ 输出：novel（标题·主题·梗概·结构）</p>
-        </div>
-        <span class="seal">已通过</span>
-        <span class="badge idle" data-badge="1a">待运行</span>
+  <!-- 右侧固定侧栏（宽屏显示） -->
+  <aside class="side-col">
+    <div class="side-card reel-card">
+      <div class="side-inner">
+        <img class="deco deco-vinyl" src="/stickers/vinyl.png" alt="" />
       </div>
-      <div class="out" data-part="novel"></div>
+      <h3>拍摄现场</h3>
+      <p class="side-sub">NOVEL → SCREENPLAY → STORYBOARD</p>
+      <ul class="side-flow" id="sideFlow">
+        <li data-flow="1a"><i></i>小说理解</li>
+        <li data-flow="1"><i></i>角色档案</li>
+        <li data-flow="2"><i></i>剧本对白</li>
+        <li data-flow="3"><i></i>分镜描述</li>
+      </ul>
+      <div class="side-status" id="sideStatus">就绪 · 等待输入</div>
     </div>
-
-    <div class="arrow">▼ 下一格</div>
-
-    <!-- 画格 02：角色档案（stage1 主交互格：进度/错误/重跑/输入详情在此） -->
-    <div class="film stage" data-film="2" data-stage="1" data-status="idle">
-      <div class="film-head">
-        <span class="film-no">02 / 04</span>
-        <div class="titles">
-          <h3>角色档案</h3>
-          <p class="contract">输出：characters[] + scenes[]（来自原文抽取）</p>
-        </div>
-        <span class="seal">已通过</span>
-        <span class="badge idle" data-badge="1">待运行</span>
-        <button class="btn ghost small" data-rerun="1" disabled>重跑</button>
-      </div>
-      <div class="progress" hidden>
-        <div class="bar"><i></i></div><span class="pct">0%</span>
-        <pre class="logs"></pre>
-      </div>
-      <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
-      <div class="errbox" hidden></div>
-      <div class="out" data-part="roles"></div>
+    <div class="side-card log-card">
+      <h3>最新日志</h3>
+      <pre id="sideLog">尚无运行记录</pre>
     </div>
-
-    <div class="arrow">▼ 下一格</div>
-
-    <!-- 画格 03：剧本对白（阶段2） -->
-    <div class="film stage" data-film="3" data-stage="2" data-status="idle">
-      <div class="film-head">
-        <span class="film-no">03 / 04</span>
-        <div class="titles">
-          <h3>剧本对白</h3>
-          <p class="contract">输入：characters + scenes ｜ 输出：dialogue[]（speaker/line/tone/emotion）</p>
-        </div>
-        <span class="seal">已通过</span>
-        <span class="badge idle" data-badge="2">待运行</span>
-        <button class="btn ghost small" data-rerun="2" disabled>重跑</button>
-      </div>
-      <div class="progress" hidden>
-        <div class="bar"><i></i></div><span class="pct">0%</span>
-        <pre class="logs"></pre>
-      </div>
-      <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
-      <div class="errbox" hidden></div>
-      <div class="out"></div>
+    <div class="side-card export-card">
+      <h3>导出 / 保存</h3>
+      <button class="btn ghost" id="sideSave">保存产物</button>
+      <button class="btn ghost" id="sideExportJson" disabled>导出 JSON</button>
+      <button class="btn ghost" id="sideExportMd" disabled>导出 Markdown</button>
     </div>
+    <img class="deco deco-ticket side-deco" src="/stickers/ticket.png" alt="" />
+  </aside>
+</div>
 
-    <div class="arrow">▼ 下一格</div>
-
-    <!-- 画格 04：分镜描述（阶段3） -->
-    <div class="film stage" data-film="4" data-stage="3" data-status="idle">
-      <div class="film-head">
-        <span class="film-no">04 / 04</span>
-        <div class="titles">
-          <h3>分镜描述</h3>
-          <p class="contract">输入：dialogue + 角色/场景 ｜ 输出：shot[]（景别/机位/画面/台词）</p>
-        </div>
-        <span class="seal">已通过</span>
-        <span class="badge idle" data-badge="3">待运行</span>
-        <button class="btn ghost small" data-rerun="3" disabled>重跑</button>
-      </div>
-      <div class="progress" hidden>
-        <div class="bar"><i></i></div><span class="pct">0%</span>
-        <pre class="logs"></pre>
-      </div>
-      <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
-      <div class="errbox" hidden></div>
-      <div class="out"></div>
-    </div>
-  </section>
-
-  <!-- ⑦ 对照表模块 -->
-  <section class="panel table-panel">
-    <div class="panel-head">
-      <h2>④ 对照表：原文片段 → 剧本对白 → 分镜描述</h2>
-      <span class="hint" id="tableStat">尚未生成</span>
-    </div>
-    <div class="banner soft" id="tableWarn" hidden></div>
-    <div class="table-wrap">
-      <table id="crossTable">
-        <thead><tr><th style="width:30%">原文片段</th><th style="width:30%">剧本对白</th><th>分镜描述</th></tr></thead>
-        <tbody><tr class="empty-row"><td colspan="3">点击「一键跑通」后在此生成对照表（要求不少于 10 条）</td></tr></tbody>
-      </table>
-    </div>
-  </section>
-
-  <footer class="foot">
-    <span>产物落盘：data/runs/ ｜ 三阶段 JSON 契约由服务端校验，失败自动重试</span>
-    <span id="runStamp"></span>
-  </footer>
-</main>
+<!-- 港风贴纸点缀（绝对定位，不挡交互） -->
+<img class="deco deco-clap" src="/stickers/clapboard.png" alt="" />
+<img class="deco deco-phone" src="/stickers/phone.png" alt="" />
+<img class="deco deco-strip" src="/stickers/filmstrip.png" alt="" />
 
 <script src="/match.js"></script>
 <script src="/app.js"></script>

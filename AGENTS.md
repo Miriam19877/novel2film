@@ -4,7 +4,7 @@
 > 定稿 2026-12-17。违反下列规则的改动，由 `tools/harness-check.js` 以非 0 状态拦下；每条规则后括号注明把关方式。
 
 ## R1 允许改动的目录/模块（检查：harness-check「范围」）
-只允许改动以下白名单路径：`server.js`、`pipeline/`、`public/`、`docs/api.md`、`tools/`、`README.md`、`AGENTS.md`、`package.json`、`*.bat`、`*.md`。
+只允许改动以下白名单路径：`server.js`、`pipeline/`、`public/`、`docs/api.md`、`tools/`、`README.md`、`AGENTS.md`、`package.json`、`*.bat`、`*.md`、`model.txt`（可用模型配置，仅模型名、无凭证）。
 白名单之外的路径一律视为越界。改范围外的文件，先停下来问人。
 
 ## R2 禁止改动的地方（检查：harness-check「禁区」）

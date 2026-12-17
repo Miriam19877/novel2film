@@ -7,10 +7,13 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const LABEL = { idle: '待运行', running: '运行中', success: '成功', failed: '失败', stale: '待更新' };
+const CHAR_LIMIT = 2000;
+// 总进度：输入(0) → 理解(1a) → 角色(1) → 剧本(2) → 分镜(3)
+const FLOW_KEY = { 1: '1', 2: '2', 3: '3' };
 
 const state = {
   text: '',
-  model: 'hy3',
+  model: 'fast-model',
   profile: null,
   script: null,
   board: null,
@@ -20,6 +23,7 @@ const state = {
   currentStage: 1,
   mode: 'live',
   mockMarked: false,
+  abort: false,
 };
 
 const cardOf = (n) => $(`.stage[data-stage="${n}"]`);
@@ -73,13 +77,61 @@ function setStatus(n, s) {
       if (b1) { b1.className = `badge ${s}`; b1.textContent = LABEL[s]; }
     }
   }
+  updateFlow();
   updateRerun();
+  updateCardActions(n, s);
+}
+
+// 总进度条 + 右侧流程：根据各阶段状态点亮
+function updateFlow() {
+  const mark = (key, cls) => {
+    $$(`[data-flow="${key}"]`).forEach((el) => { el.classList.remove('active', 'done'); if (cls) el.classList.add(cls); });
+  };
+  const firstRunning = [1, 2, 3].find((n) => state.status[n] === 'running');
+  mark('0', state.text ? 'done' : '');
+  // 画格01 与阶段1 同步
+  mark('1a', state.status[1] === 'running' ? 'active' : state.status[1] === 'success' ? 'done' : '');
+  mark('1', state.status[1] === 'running' ? 'active' : state.status[1] === 'success' ? 'done' : state.status[1] === 'failed' ? 'active' : '');
+  [2, 3].forEach((n) => {
+    const cls = state.status[n] === 'running' ? 'active' : state.status[n] === 'success' ? 'done' : state.status[n] === 'failed' ? 'active' : '';
+    mark(String(n), cls);
+  });
+  // 侧栏状态文案
+  const sb = $('#sideStatus');
+  if (sb) {
+    const order = { 1: '小说理解 / 角色档案', 2: '剧本对白', 3: '分镜描述' };
+    sb.textContent = firstRunning
+      ? `运行中 · ${order[firstRunning]}`
+      : state.status[3] === 'success' ? '完成 · 可导出'
+      : state.status[1] === 'failed' || state.status[2] === 'failed' || state.status[3] === 'failed' ? '失败 · 请重试'
+      : state.text ? '就绪 · 可一键跑通' : '就绪 · 等待输入';
+  }
+}
+
+// 结果卡片操作区：仅完成/失败后出现
+function updateCardActions(n, s) {
+  const key = n === 1 ? '1a' : String(n);
+  const actions = $(`[data-actions="${key}"]`);
+  if (actions) actions.hidden = !(s === 'success' || s === 'failed');
+  const stop = $(`[data-stop="${n}"]`);
+  if (stop) stop.hidden = s !== 'running';
+  const expand = $(`[data-expand="${key}"]`);
+  if (expand) {
+    expand.hidden = s !== 'success';
+    if (s === 'success') {
+      const film = key === '1a' ? $('.film[data-film="1"]') : $(`.stage[data-stage="${key}"]`);
+      const out = film && $('.out', film);
+      if (out) { out.classList.add('collapsed'); expand.textContent = '展开全文 ▾'; }
+    }
+  }
 }
 
 function updateRerun() {
-  $$('[data-rerun]').forEach((btn) => {
+  $$('.rerun-btn[data-rerun]').forEach((btn) => {
     const n = Number(btn.dataset.rerun);
     const ready = n === 1 ? !!state.text : n === 2 ? !!state.profile : !!(state.script && state.profile);
+    const s = state.status[n];
+    btn.hidden = !(s === 'success' || s === 'failed');
     btn.disabled = state.busy || !ready;
   });
 };
@@ -103,9 +155,21 @@ function progressUpdate(n, done, total) {
 
 function progressLog(n, msg) {
   const logs = $('.progress .logs', cardOf(n));
-  if (!logs) return;
-  logs.textContent += `${msg}\n`;
-  logs.scrollTop = logs.scrollHeight;
+  if (logs) {
+    logs.textContent += `${msg}\n`;
+    // 默认只显示最新若干条：保留尾部，避免日志过长
+    const lines = logs.textContent.split('\n');
+    if (lines.length > 80) logs.textContent = lines.slice(-60).join('\n');
+    logs.scrollTop = logs.scrollHeight;
+  }
+  // 侧栏最新日志
+  const side = $('#sideLog');
+  if (side) {
+    side.textContent = (side.textContent === '尚无运行记录' ? '' : side.textContent) + msg + '\n';
+    const ls = side.textContent.split('\n');
+    if (ls.length > 40) side.textContent = ls.slice(-30).join('\n');
+    side.scrollTop = side.scrollHeight;
+  }
 }
 
 function progressDone(n) { $('.progress', cardOf(n)).hidden = true; }
@@ -163,6 +227,7 @@ async function poll(jobId, stage) {
   let since = 0;
   let guard = 0;
   while (true) {
+    if (state.abort) { const e = new Error('已停止'); e.code = 'INTERRUPTED'; throw e; }
     if (++guard > 1800) throw new Error('任务超时（超过 30 分钟未结束）');
     const res = await fetch(`/api/job/${jobId}?since=${since}`);
     const job = await res.json();
@@ -262,10 +327,10 @@ async function runAll() {
   hideBanner();
   state.text = text;
   state.busy = true;
+  state.abort = false;
   state.mockMarked = false;
   updateRerun();
-  $('#btnRun').disabled = true;
-  $('#btnRun').textContent = '生成中…';
+  setRunningUI(true);
   resetRun();
   setDeviceTime();
 
@@ -287,21 +352,52 @@ async function runAll() {
     if (state.engine === 'local') tip += '（本次由本地解析引擎完成，未调用模型）';
     banner(n >= 10 ? 'green' : 'amber', tip);
     toast(n >= 10 ? '生成成功' : `生成成功（对照表 ${n} 条）`);
-    $('#btnExportJson').disabled = false;
-    $('#btnExportMd').disabled = false;
+    enableExports();
+    scrollToResult();
   } catch (e) {
-    const stage = state.currentStage;
-    setStatus(stage, 'failed');
-    progressDone(stage);
-    showErr(stage, { code: e.code, message: e.message });
-    banner(e.code === 'INSUFFICIENT' ? 'amber' : 'red', e.message);
-    toast(e.message, true);
+    if (e.code === 'INTERRUPTED') {
+      banner('amber', '已停止本次生成');
+      toast('已停止', true);
+    } else {
+      const stage = state.currentStage;
+      setStatus(stage, 'failed');
+      progressDone(stage);
+      showErr(stage, { code: e.code, message: e.message });
+      banner(e.code === 'INSUFFICIENT' ? 'amber' : 'red', e.message);
+      toast(e.message, true);
+    }
   } finally {
     state.busy = false;
-    $('#btnRun').disabled = false;
-    $('#btnRun').textContent = '一键跑通';
+    setRunningUI(false);
     updateRerun();
   }
+}
+
+// 运行状态 UI：按钮 loading / 原文锁定 / 停止按钮 / 操作区
+function setRunningUI(on) {
+  const btn = $('#btnRun');
+  btn.disabled = on;
+  btn.classList.toggle('loading', on);
+  $('.run-label', btn).textContent = on ? '生成中…' : '一键跑通';
+  ta.disabled = on;
+  if (on) banner('blue', '生成中：原文已锁定，本次修改不会被采用。可点「停止」中断。', false);
+  else {
+    $$('#btnStop, [data-stop]').forEach((b) => { b.hidden = true; });
+    const note = $('.banner.blue');
+    if (note && note.textContent.indexOf('生成中') >= 0) hideBanner();
+  }
+  updateFlow();
+}
+
+function enableExports() {
+  ['#btnExport', '#btnExportJson', '#btnExportMd', '#sideExportJson', '#sideExportMd'].forEach((s) => {
+    const el = $(s); if (el) el.disabled = false;
+  });
+}
+
+function scrollToResult() {
+  const target = $('.table-panel');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function rerun(n) {
@@ -312,21 +408,26 @@ async function rerun(n) {
 
   state.text = ta.value.trim() || state.text;
   state.busy = true;
+  state.abort = false;
   updateRerun();
-  $('#btnRun').disabled = true;
+  setRunningUI(true);
   hideBanner();
   try {
     await execStage(n);
     banner('blue', `阶段${n} 已重跑完成${n < 3 ? '，下游阶段标记为「待更新」，请按顺序重跑以同步结果' : '，对照表已刷新'}`);
-    if (n === 3) { $('#btnExportJson').disabled = false; $('#btnExportMd').disabled = false; }
+    if (n === 3) enableExports();
   } catch (e) {
-    setStatus(n, 'failed');
-    progressDone(n);
-    showErr(n, { code: e.code, message: e.message });
-    banner(e.code === 'INSUFFICIENT' ? 'amber' : 'red', e.message);
+    if (e.code === 'INTERRUPTED') { banner('amber', '已停止'); toast('已停止', true); }
+    else {
+      setStatus(n, 'failed');
+      progressDone(n);
+      showErr(n, { code: e.code, message: e.message });
+      banner(e.code === 'INSUFFICIENT' ? 'amber' : 'red', e.message);
+      toast(e.message, true);
+    }
   } finally {
     state.busy = false;
-    $('#btnRun').disabled = false;
+    setRunningUI(false);
     updateRerun();
   }
 }
@@ -616,6 +717,82 @@ function setDeviceTime() {
   $('#runStamp').textContent = `本次运行：${new Date().toLocaleString('zh-CN')}`;
 }
 
+// 字数统计 + 上限校验
+function updateCount() {
+  const n = ta.value.replace(/\s/g, '').length;
+  $('#count').textContent = n;
+  $('#counterWrap').classList.toggle('over', n > CHAR_LIMIT);
+  state.text = ta.value.trim();
+  const st = $('#validateState');
+  const tip = $('#validateTip');
+  if (!ta.value.trim()) {
+    st.textContent = '等待输入'; st.className = 'validate-state';
+    tip.hidden = true;
+  } else if (n > CHAR_LIMIT) {
+    st.textContent = `超出 ${n - CHAR_LIMIT} 字`; st.className = 'validate-state warn';
+    tip.hidden = false; tip.textContent = `当前 ${n} 字，超过建议上限 ${CHAR_LIMIT} 字；长文会自动分段扫描，但可能更慢。`;
+  } else if (!looksLikeNovel(ta.value)) {
+    st.textContent = '内容不足'; st.className = 'validate-state warn';
+    tip.hidden = false; tip.textContent = '请粘贴含人物与情节的中文小说原文（至少 20 字）。';
+  } else {
+    st.textContent = '内容可用'; st.className = 'validate-state ok';
+    tip.hidden = true;
+  }
+  updateRerun();
+}
+
+// 复制某阶段结果（纯文本）
+function copyStage(key) {
+  let text = '';
+  if (key === '1a' || key === '1') text = JSON.stringify(state.profile || {}, null, 2);
+  else if (key === '2') text = JSON.stringify(state.script || [], null, 2);
+  else if (key === '3') text = JSON.stringify(state.board || [], null, 2);
+  if (!text || text === '{}' || text === '[]') { toast('暂无可复制内容', true); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast('已复制')).catch(() => toast('复制失败', true));
+  } else {
+    const ta2 = document.createElement('textarea');
+    ta2.value = text; document.body.appendChild(ta2); ta2.select();
+    try { document.execCommand('copy'); toast('已复制'); } catch { toast('复制失败', true); }
+    document.body.removeChild(ta2);
+  }
+}
+
+// 查看：滚动到对应画格
+function viewStage(key) {
+  const el = key === '1a' ? $('.film[data-film="1"]') : $(`.stage[data-stage="${key}"]`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// 新建：清空输入与所有结果
+function newProject() {
+  if (state.busy) { toast('生成中不可新建', true); return; }
+  ta.value = ''; ta.disabled = false; updateCount();
+  resetRun();
+  ['#btnExport', '#btnExportJson', '#btnExportMd', '#sideExportJson', '#sideExportMd'].forEach((s) => { const el = $(s); if (el) el.disabled = true; });
+  $('#sideLog').textContent = '尚无运行记录';
+  $('#runStamp').textContent = '';
+  hideBanner();
+  toast('已新建');
+  ta.focus();
+}
+
+// 保存产物（留痕 + toast）
+function saveProject() {
+  if (!state.profile) { toast('暂无产物可保存', true); return; }
+  saveResult();
+  toast('已保存到 data/runs/');
+}
+
+// 导出下拉开关
+function toggleExportMenu(force) {
+  const menu = $('#exportMenu');
+  const btn = $('#btnExport');
+  const show = force === undefined ? menu.hidden : force;
+  menu.hidden = !show;
+  btn.setAttribute('aria-expanded', String(show));
+}
+
 async function loadSample(quiet) {
   try {
     const d = await fetch('/api/sample').then((r) => r.json());
@@ -644,8 +821,7 @@ async function loadDemo() {
     renderStage3();
     renderTable();
     [1, 2, 3].forEach((n) => { setStatus(n, 'success'); });
-    $('#btnExportJson').disabled = false;
-    $('#btnExportMd').disabled = false;
+    enableExports();
     setDeviceTime();
   } catch {
     // 演示数据加载失败不影响后续手动跑通
@@ -655,10 +831,16 @@ async function loadDemo() {
 async function init() {
   try {
     const h = await fetch('/api/health').then((r) => r.json());
-    state.model = h.model || 'hy3';
+    state.model = h.model || 'fast-model';
     const sel = $('#model');
-    if (sel && Array.from(sel.options).some((o) => o.value === state.model)) sel.value = state.model;
-    else if (sel) sel.value = 'hy3';
+    if (sel) {
+      if (!Array.from(sel.options).some((o) => o.value === state.model)) {
+        const opt = document.createElement('option');
+        opt.value = state.model; opt.textContent = state.model + '（当前）';
+        sel.appendChild(opt);
+      }
+      sel.value = state.model;
+    }
     // 凭证状态以横幅提示为准，不再在顶栏展示状态徽标
     if (!h.hasToken) {
       banner('amber', '未检测到模型凭证，已自动使用「本地解析引擎」：直接从原文抽取角色/对白/分镜，不调用模型。粘贴任意小说文本都能跑通三阶段。想做真实生成需先登录。');
@@ -670,10 +852,7 @@ async function init() {
   }
 
   ta.addEventListener('input', () => {
-    const v = ta.value;
-    $('#count').textContent = v.replace(/\s/g, '').length;
-    state.text = v.trim();
-    updateRerun();
+    updateCount();
     if ($('#banner').classList.contains('red') || $('#banner').classList.contains('amber')) hideBanner();
   });
 
@@ -721,6 +900,46 @@ async function init() {
   });
   $('#btnExportJson').addEventListener('click', exportJson);
   $('#btnExportMd').addEventListener('click', exportMd);
+  $('#sideExportJson').addEventListener('click', exportJson);
+  $('#sideExportMd').addEventListener('click', exportMd);
+
+  // 顶部导出下拉
+  $('#btnExport').addEventListener('click', (e) => { e.stopPropagation(); toggleExportMenu(); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.export-wrap')) toggleExportMenu(false);
+  });
+
+  // 新建 / 保存 / 清空 / 粘贴
+  $('#btnNew').addEventListener('click', newProject);
+  $('#btnSave').addEventListener('click', saveProject);
+  $('#sideSave').addEventListener('click', saveProject);
+  $('#btnClear').addEventListener('click', () => { ta.value = ''; updateCount(); toast('已清空'); });
+  $('#btnPaste').addEventListener('click', async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (!t) { toast('剪贴板为空', true); return; }
+      ta.value = t; updateCount(); toast('已粘贴');
+    } catch { banner('amber', '无法读取剪贴板，请用 Ctrl+V 粘贴'); }
+  });
+
+  // 模型说明问号
+  $('#modelHelp').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const pop = $('#helpPop'); pop.hidden = !pop.hidden;
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.model-switch') && !e.target.closest('#helpPop')) $('#helpPop').hidden = true;
+  });
+
+  // 停止任务：中断前端轮询
+  const stopFn = () => { state.abort = true; toast('正在停止…'); };
+  $('#btnStop').addEventListener('click', stopFn);
+  $$('[data-stop]').forEach((b) => b.addEventListener('click', stopFn));
+
+  // Ctrl + Enter 生成
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!state.busy) runAll(); }
+  });
 
   document.addEventListener('click', (e) => {
     const rerunBtn = e.target.closest('[data-rerun]');
@@ -741,10 +960,31 @@ async function init() {
       renderStage1();
       markDownstreamStale(2);
       banner('blue', `已删除角色「${name}」：阶段2、阶段3 已标记为待更新，重跑阶段2 后下游才会同步`, false);
+      return;
+    }
+
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { copyStage(cp.dataset.copy); return; }
+
+    const vw = e.target.closest('[data-view]');
+    if (vw) { viewStage(vw.dataset.view); return; }
+
+    const ex = e.target.closest('[data-expand]');
+    if (ex) {
+      const key = ex.dataset.expand;
+      const film = key === '1a' ? $('.film[data-film="1"]') : $(`.stage[data-stage="${key}"]`);
+      const out = film && $('.out', film);
+      if (out) {
+        const collapsed = out.classList.toggle('collapsed');
+        ex.textContent = collapsed ? '展开全文 ▾' : '收起 ▴';
+      }
+      return;
     }
   });
 
   updateRerun();
+  updateCount();
+  updateFlow();
 
   // 首屏默认：无参数化流程时用离线样本填充四个画格并点亮
   if (!autoFlow) await loadDemo();

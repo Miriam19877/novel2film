@@ -19,6 +19,8 @@ const ALLOW = [
   /^tools\//, /^README\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^[^/]+\.bat$/, /^[^/]+\.md$/,
   // 项目根目录的既有脚本（登录/自测入口），允许改动
   /^(login|login-auto|verify|verify-restart|ping|selftest)\.js$/,
+  // 可用模型配置（由 fix-model.bat 探测写入，内容仅模型名、无凭证）
+  /^model\.txt$/,
 ];
 const FORBID = [/^data\//, /^shots\//, /^node_modules\//, /^\.git\//, /(^|\/)\.env$/, /access-token\.txt$/];
 

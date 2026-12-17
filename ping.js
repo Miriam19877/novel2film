@@ -3,7 +3,9 @@ const fs = require('fs');
 const { query } = require('./node_modules/@tencent-ai/agent-sdk');
 
 const token = fs.readFileSync('./access-token.txt', 'utf8').trim();
-const model = process.argv[2] || 'hy3';
+let picked = 'fast-model';
+try { if (fs.existsSync('./model.txt')) picked = fs.readFileSync('./model.txt', 'utf8').trim() || picked; } catch {}
+const model = process.argv[2] || picked;
 const t0 = Date.now();
 
 const timer = setTimeout(() => {
@@ -20,7 +22,7 @@ const timer = setTimeout(() => {
                 maxTurns: 1,
                 env: {
                     CODEBUDDY_AUTH_TOKEN: token,
-                    CODEBUDDY_BASE_URL: 'https://www.workbuddy.cn/v2',
+                    CODEBUDDY_BASE_URL: 'https://www.workbuddy.ai/v2',
                     CODEBUDDY_SKIP_GIT_BASH_CHECK: '1',
                 },
             },

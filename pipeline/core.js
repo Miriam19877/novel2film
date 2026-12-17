@@ -14,8 +14,20 @@ const { query } = require('@tencent-ai/agent-sdk');
 // ==================================================================
 // 配置与参数
 // ==================================================================
-const BASE_URL = process.env.CODEBUDDY_BASE_URL || 'https://www.workbuddy.cn/v2';
+const BASE_URL = process.env.CODEBUDDY_BASE_URL || 'https://www.workbuddy.ai/v2';
 const OUT_DIR = path.join(__dirname, 'output');
+
+// 可用模型由 tools/pick-model.js 探测后写入 model.txt；未探测时用网关清单中的 fast-model
+function readPickedModel() {
+    try {
+        const f = path.join(__dirname, '..', 'model.txt');
+        if (fs.existsSync(f)) {
+            const m = fs.readFileSync(f, 'utf8').trim();
+            if (m) return m;
+        }
+    } catch { /* 忽略 */ }
+    return 'fast-model';
+}
 
 // SDK 内部会 spawn("node") 启动 CLI，若当前进程 PATH 中没有 node 会报 ENOENT。
 // 这里把正在运行的 node 所在目录补进 PATH，保证在 cmd / PowerShell / 双击运行时都能正常启动。
@@ -31,7 +43,7 @@ const OUT_DIR = path.join(__dirname, 'output');
 })();
 
 const CFG = {
-    model: process.env.MODEL || 'hy3',
+    model: process.env.MODEL || readPickedModel(),
     concurrency: Number(process.env.CONCURRENCY) || 3,
     timeoutMs: Number(process.env.TIMEOUT_MS) || 480000,
     chunkSize: 0,

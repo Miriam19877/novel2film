@@ -215,7 +215,7 @@ function startStage1(body) {
         const e = errWithCode('EMPTY_INPUT', '请先输入小说内容');
         throw e;
     }
-    const model = body.model || 'hy3';
+    const model = body.model || core.CFG.model;
     const fresh = !!body.fresh;
     const engine = pickEngine(body);
     core.setConfig({ model, concurrency: 3, fresh, chunkSize: 0 });
