@@ -41,15 +41,18 @@ body::before {
 }
 /* 暗角 */
 body::after {
-  background: radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(0,0,0,.55) 100%);
+  background: radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(0,0,0,.38) 100%);
   z-index: 9997;
 }
 
 body {
   margin: 0;
+  /* 维港夜景背景 + 半透明暗罩（面板本身为不透明深底，文字可读性不受影响） */
   background:
+    linear-gradient(rgba(8, 12, 18, .42), rgba(8, 12, 18, .54)),
     radial-gradient(ellipse 120% 70% at 50% -10%, rgba(192,57,43,.12), transparent 60%),
     radial-gradient(ellipse 90% 60% at 90% 100%, rgba(201,162,39,.07), transparent 65%),
+    url("/victoria-harbour.jpg") center center / cover no-repeat fixed,
     var(--ink-bg);
   color: var(--ink);
   font: 14px/1.65 "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;

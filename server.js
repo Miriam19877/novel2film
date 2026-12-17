@@ -75,6 +75,9 @@ const MIME = {    '.html': 'text/html; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
     '.txt': 'text/plain; charset=utf-8',
     '.svg': 'image/svg+xml',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
 };
 
 // ============================ 任务队列（串行，保证进度不串台） ============================
