@@ -103,7 +103,7 @@ function showErr(n, err) {
   const box = $('.errbox', card);
   box.hidden = false;
   box.className = `errbox${err.code === 'INSUFFICIENT' ? ' amber' : ''}`;
-  box.innerHTML = `<span class="msg">${esc(err.message)}</span>
+  box.innerHTML = `<span class="code">${esc(err.code || 'ERROR')}</span><span class="msg">${esc(err.message)}</span>
     <button class="btn small" data-retry="${n}">重试</button>`;
 }
 

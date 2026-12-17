@@ -24,6 +24,28 @@ npm start            # 等价于 node server.js
 模型接口走 CodeBuddy 网关（`CODEBUDDY_BASE_URL`，默认 `https://www.workbuddy.cn/v2`），
 Key 只存在于服务端 `access-token.txt` / 环境变量，前端拿不到。
 
+## 一·补充、质量门禁与规则（实验 6）
+
+仓库内有 `AGENTS.md`，对人和 AI 助手同时生效，规定哪里能改、哪里不能动、怎样算做完。核对方式：
+
+```bash
+npm run gate          # 等价于 node tools/quality-gate.js，一条命令跑完全部检查
+```
+
+门禁依次跑三项（均无需服务在线）：`tools/harness-check.js`（范围/禁区/密钥/错误码约定先行/测试完整）→ `tools/precommit-check.js`（审查清单固化）→ `tools/longtext-test.js`（长文本分段）。任一违反即非 0 退出并打印原因。
+
+**把门禁装成提交前钩子**（git commit 自动跑，拦下越界改动）：
+
+```bash
+cp .git/hooks/pre-commit.sample .git/hooks/pre-commit   # 若已存在可跳过
+# 用编辑器把 pre-commit 内容替换为：cd "$(git rev-parse --show-toplevel)" && node tools/quality-gate.js
+# 然后赋予执行权限（Linux/Mac）：chmod +x .git/hooks/pre-commit
+```
+
+本项目已在 `.git/hooks/pre-commit` 装好钩子；克隆或重置仓库后按上面三步重装即可。若要临时跳过：`git commit --no-verify`（不推荐，绕过门禁）。
+
+需服务在线的测试另跑：`npm start` 后再 `node verify.js`（冒烟）、`node tools/contract-test.js`（契约）。
+
 ## 二、主路径（对应报告第五节）
 
 | 步骤 | 操作 | 预期现象 |

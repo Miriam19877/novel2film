@@ -60,9 +60,11 @@ function verify(token) {
                 timeout: 300000,
                 onAuthUrl: (s) => {
                     const ok = openBrowser(s.authUrl);
-                    console.log(ok ? '  → 已在浏览器打开授权页' : '  → 请手动打开下面的网址');
+                    console.log(ok ? '  → 已在浏览器打开登录页' : '  → 请手动打开下面的网址');
                     if (!ok) console.log(`  ${s.authUrl}`);
-                    console.log('  → 请在浏览器里点击「授权 / 允许」，完成后回到本窗口等待提示（最长 5 分钟）');
+                    console.log('  → 注意：这是「扫码登录」页，不是授权页，页面上没有「授权」按钮是正常的');
+                    console.log('  → 用微信扫页面上的二维码登录；登录成功即自动完成授权，本窗口会打印 ✓');
+                    console.log('  → 本窗口不要关闭（关闭后这次登录就作废），最长等 5 分钟');
                 },
             });
             token = (r && r.userinfo && r.userinfo.token) || '';
