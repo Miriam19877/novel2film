@@ -11,6 +11,14 @@ const STOP = new Set([
     '说道', '问道', '答道', '笑道', '喊道', '叫道', '说着', '想着', '看着',
 ]);
 
+// 对白邻近通道的噪声词：实测中"动作/身体/程度"类高频片段，非人名。
+// 规则引擎靠词表推断，遇到新体裁可在此补充（不影响称谓表 TITLES）。
+const NOISE = new Set([
+    '看你', '投篮', '一下', '了一下', '得发', '发红', '得很', '很稳',
+    '外套', '口袋', '头发', '眼睛', '声音', '时候', '地方', '东西',
+    '后座', '手里', '名字', '没什么', '套口袋',
+]);
+
 const TITLES = [
     ['母亲', '长辈·母亲'], ['妈妈', '长辈·母亲'], ['父亲', '长辈·父亲'], ['爸爸', '长辈·父亲'],
     ['祖母', '长辈·祖母'], ['祖父', '长辈·祖父'], ['外婆', '长辈·外祖母'], ['奶奶', '长辈·祖母'],
@@ -88,6 +96,52 @@ function buildNameIndex(text) {
     const names = new Set();
     for (const [t, n] of freq) if (n >= 3) names.add(t);
     for (const [k] of TITLES) if (text.includes(k)) names.add(k);
+
+    // 通道 B：对白邻近高频词。原通道只认"人名后跟标点/说话动词"，
+    // 但叙述体里人名常嵌在句中做主语（"流川推着车"），抓不到。
+    // 做法：一个 2-3 字词若反复出现在多段对白的前置窗口里，即视为候选说话人。
+    const quotes = [];
+    const qr = /[「“『]([^」”』]{1,200})[」”』]/g;
+    let qm;
+    while ((qm = qr.exec(text))) quotes.push(qm.index);
+    const near = new Map();
+    for (const pos of quotes) {
+        const win = text.slice(Math.max(0, pos - 60), pos);
+        const seen = new Set();
+        for (let n = 2; n <= 3; n++) {
+            for (let i = 0; i <= win.length - n; i++) {
+                const g = win.slice(i, i + n);
+                if (/^[\u4e00-\u9fa5]+$/.test(g)) seen.add(g);
+            }
+        }
+        for (const g of seen) near.set(g, (near.get(g) || 0) + 1);
+    }
+    // 双门槛：全文高频(≥4) 且 对白邻近(df≥2)。实测真人名"流川"=6/9，
+    // 噪声词"名字/手里/外套"频次仅 1-2，被频次门槛滤掉。
+    // 通道 B 是兜底：仅当常规通道+称谓表已识别的具名不足 2 个时才启用，
+    // 避免把高频普通词（如示例文本"糕团"）误加进白名单、抢走既有角色归属。
+    const namedCount = names.size;
+    if (namedCount < 2) {
+        const globalFreq = new Map();
+        const plain = String(text).replace(/\s+/g, '');
+        for (let n = 2; n <= 3; n++) {
+            for (let i = 0; i <= plain.length - n; i++) {
+                const g = plain.slice(i, i + n);
+                if (/^[\u4e00-\u9fa5]+$/.test(g)) globalFreq.set(g, (globalFreq.get(g) || 0) + 1);
+            }
+        }
+        for (const [g, df] of near) {
+            if (df < 2 || NOISE.has(g)) continue;
+            if ((globalFreq.get(g) || 0) < 4) continue;
+            const t = cleanName(g);
+            if (!t) continue;
+            names.add(t);
+        }
+    }
+
+    // 叙述视角兜底：第二人称"你"高频出现时，把它作为叙述主角纳入。
+    if ((text.match(/你/g) || []).length >= 5) names.add('你');
+
     return { names: [...names].sort((a, b) => b.length - a.length), freq };
 }
 
@@ -110,16 +164,20 @@ function extractDialogues(text) {
         });
     }
 
-    // 引号前 80 字内、出现位置最靠后的已知人名即为说话人
+    // 引号前 80 字内、出现位置最靠后的已知人名即为说话人。
+    // 具名优先、叙述代词"你"兜底：避免第二人称叙述里的"你"抢走具名说话人。
     const nearestName = (pos) => {
         const win = text.slice(Math.max(0, pos - 80), pos);
-        let best = '';
-        let bestAt = -1;
-        for (const n of index.names) {
-            const at = win.lastIndexOf(n);
-            if (at > bestAt) { bestAt = at; best = n; }
-        }
-        return best;
+        const pick = (excludeYou) => {
+            let best = '', bestAt = -1;
+            for (const n of index.names) {
+                if (excludeYou && n === '你') continue;
+                const at = win.lastIndexOf(n);
+                if (at > bestAt) { bestAt = at; best = n; }
+            }
+            return best;
+        };
+        return pick(true) || pick(false);
     };
 
     const out = [];

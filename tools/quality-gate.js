@@ -1,8 +1,8 @@
 /**
  * 质量门禁：一条命令跑完全部检查（AGENTS.md R4 的唯一通过标准）
  * 用法：node tools/quality-gate.js   退出码 0 = 全绿；非 0 = 有检查未过。
- * 串联顺序：harness 规则 → 审查清单固化 → 长文本分段测试。
- * 三项均为纯静态/纯函数检查，无需服务在线；契约测试与冒烟测试需服务在线，另跑。
+ * 串联顺序：harness 规则 → 审查清单固化 → 长文本分段 → 本地引擎人名识别。
+ * 四项均为纯静态/纯函数检查，无需服务在线；契约测试与冒烟测试需服务在线，另跑。
  */
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -13,6 +13,7 @@ const steps = [
   ['harness 规则检查', 'tools/harness-check.js'],
   ['审查清单固化检查', 'tools/precommit-check.js'],
   ['长文本分段测试', 'tools/longtext-test.js'],
+  ['本地引擎人名识别', 'tools/local-name-test.js'],
 ];
 
 const failed = [];
