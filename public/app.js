@@ -155,14 +155,7 @@ async function poll(jobId, stage) {
     const res = await fetch(`/api/job/${jobId}?since=${since}`);
     const job = await res.json();
     if (job.error && job.error.code === 'NO_JOB') throw new Error(job.error.message);
-    if (job.engine) {
-      state.engine = job.engine;
-      const eng = document.querySelector('#chipEngine');
-      if (eng) {
-        if (job.engine === 'local') { eng.textContent = '引擎 本地解析（未调用模型）'; eng.className = 'chip warn'; }
-        else { eng.textContent = '引擎 模型生成'; eng.className = 'chip ok'; }
-      }
-    }
+    if (job.engine) state.engine = job.engine;
     since = job.logCount || since;
     (job.logs || []).forEach((l) => progressLog(stage, l.m));
     progressUpdate(stage, job.done, job.total);
@@ -619,32 +612,17 @@ async function init() {
   try {
     const h = await fetch('/api/health').then((r) => r.json());
     state.model = h.model || 'hy3';
-    $('#chipModel').textContent = `模型 ${state.model}`;
     const sel = $('#model');
     if (sel && Array.from(sel.options).some((o) => o.value === state.model)) sel.value = state.model;
     else if (sel) sel.value = 'hy3';
-    const chip = $('#chipToken');
-    const eng = $('#chipEngine');
-    const setEngine = (mode) => {
-      if (!eng) return;
-      if (mode === 'local') { eng.textContent = '引擎 本地解析（未调用模型）'; eng.className = 'chip warn'; }
-      else { eng.textContent = '引擎 模型生成'; eng.className = 'chip ok'; }
-    };
+    // 凭证状态以横幅提示为准，不再在顶栏展示状态徽标
     if (!h.hasToken) {
-      chip.textContent = '未登录';
-      chip.className = 'chip warn';
-      setEngine('local');
       banner('amber', '未检测到模型凭证，已自动使用「本地解析引擎」：直接从原文抽取角色/对白/分镜，不调用模型。粘贴任意小说文本都能跑通三阶段。想做真实生成需先登录。');
     } else if (h.expired) {
-      chip.textContent = `凭证已过期（${h.expiresText}）`;
-      chip.className = 'chip warn';
-      setEngine('local');
       banner('amber', `模型凭证已于 ${h.expiresText} 过期，已自动切到「本地解析引擎」（不调用模型，结果由原文规则抽取）。粘贴任意文本都能跑通；要真实生成请重新登录。`);
-    } else { chip.textContent = `凭证有效至 ${h.expiresText || '—'}`; chip.className = 'chip ok'; setEngine('model'); }
+    }
   } catch {
-    const chip = $('#chipToken');
-    chip.textContent = '服务未连接';
-    chip.className = 'chip warn';
+    // 服务未连接时由后续接口请求给出具体错误提示
   }
 
   ta.addEventListener('input', () => {
@@ -691,7 +669,6 @@ async function init() {
   $('#btnRun').addEventListener('click', runAll);
   $('#model').addEventListener('change', (e) => {
     state.model = e.target.value;
-    $('#chipModel').textContent = `模型 ${state.model}`;
   });
   $('#btnExportJson').addEventListener('click', exportJson);
   $('#btnExportMd').addEventListener('click', exportMd);
