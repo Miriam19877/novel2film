@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
+<div class="cinema-bar top"></div>
+<div class="cinema-bar bottom"></div>
 <header class="topbar">
   <div class="brand">
     <div class="logo">影</div>
@@ -14,6 +16,7 @@
       <h1>AIGC 小说影视化流水线</h1>
       <p class="sub">小说理解与角色档案 → 剧本对白 → 分镜描述</p>
     </div>
+    <div class="vertical-title">黎明之前·影</div>
   </div>
   <div class="meta">
     <button class="btn ghost" id="btnExportJson" disabled>导出 JSON</button>
@@ -46,15 +49,33 @@
     </div>
   </section>
 
-  <!-- 流水线：③ 展示面板 -->
-  <section class="pipeline">
-    <div class="stage" data-stage="1">
-      <div class="stage-head">
-        <span class="num">1</span>
+  <!-- 胶片条：四个画格（逻辑上画格1/2 同属阶段1，画格3=阶段2，画格4=阶段3） -->
+  <section class="filmstrip">
+    <!-- 画格 01：小说理解（渲染 stage1 的 novel 部分） -->
+    <div class="film" data-film="1" data-status="idle">
+      <div class="film-head">
+        <span class="film-no">01 / 04</span>
         <div class="titles">
-          <h3>小说理解与角色档案</h3>
-          <p class="contract">输入：小说原文 ｜ 输出：novel + characters[] + scenes[]</p>
+          <h3>小说理解</h3>
+          <p class="contract">输入：小说原文 ｜ 输出：novel（标题·主题·梗概·结构）</p>
         </div>
+        <span class="seal">已通过</span>
+        <span class="badge idle" data-badge="1a">待运行</span>
+      </div>
+      <div class="out" data-part="novel"></div>
+    </div>
+
+    <div class="arrow">▼ 下一格</div>
+
+    <!-- 画格 02：角色档案（stage1 主交互格：进度/错误/重跑/输入详情在此） -->
+    <div class="film stage" data-film="2" data-stage="1" data-status="idle">
+      <div class="film-head">
+        <span class="film-no">02 / 04</span>
+        <div class="titles">
+          <h3>角色档案</h3>
+          <p class="contract">输出：characters[] + scenes[]（来自原文抽取）</p>
+        </div>
+        <span class="seal">已通过</span>
         <span class="badge idle" data-badge="1">待运行</span>
         <button class="btn ghost small" data-rerun="1" disabled>重跑</button>
       </div>
@@ -64,18 +85,20 @@
       </div>
       <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
       <div class="errbox" hidden></div>
-      <div class="out"></div>
+      <div class="out" data-part="roles"></div>
     </div>
 
-    <div class="arrow">↓</div>
+    <div class="arrow">▼ 下一格</div>
 
-    <div class="stage" data-stage="2">
-      <div class="stage-head">
-        <span class="num">2</span>
+    <!-- 画格 03：剧本对白（阶段2） -->
+    <div class="film stage" data-film="3" data-stage="2" data-status="idle">
+      <div class="film-head">
+        <span class="film-no">03 / 04</span>
         <div class="titles">
-          <h3>剧本与对白</h3>
-          <p class="contract">输入：阶段1 的 characters + scenes ｜ 输出：dialogue[]（speaker/line/tone/emotion）</p>
+          <h3>剧本对白</h3>
+          <p class="contract">输入：characters + scenes ｜ 输出：dialogue[]（speaker/line/tone/emotion）</p>
         </div>
+        <span class="seal">已通过</span>
         <span class="badge idle" data-badge="2">待运行</span>
         <button class="btn ghost small" data-rerun="2" disabled>重跑</button>
       </div>
@@ -88,15 +111,17 @@
       <div class="out"></div>
     </div>
 
-    <div class="arrow">↓</div>
+    <div class="arrow">▼ 下一格</div>
 
-    <div class="stage" data-stage="3">
-      <div class="stage-head">
-        <span class="num">3</span>
+    <!-- 画格 04：分镜描述（阶段3） -->
+    <div class="film stage" data-film="4" data-stage="3" data-status="idle">
+      <div class="film-head">
+        <span class="film-no">04 / 04</span>
         <div class="titles">
           <h3>分镜描述</h3>
-          <p class="contract">输入：阶段2 的 dialogue + 阶段1 角色/场景 ｜ 输出：shot[]（景别/机位/画面/台词）</p>
+          <p class="contract">输入：dialogue + 角色/场景 ｜ 输出：shot[]（景别/机位/画面/台词）</p>
         </div>
+        <span class="seal">已通过</span>
         <span class="badge idle" data-badge="3">待运行</span>
         <button class="btn ghost small" data-rerun="3" disabled>重跑</button>
       </div>

@@ -54,13 +54,25 @@ function toast(msg, isErr) {
   toastTimer = setTimeout(() => { el.className = 'toast'; }, 3600);
 }
 
+// 阶段1 对应两个胶片画格：01 小说理解 + 02 角色档案，状态同步点亮
+function filmOf(n) {
+  return n === 1 ? $('.film[data-film="1"]') : null;
+}
 function setStatus(n, s) {
   state.status[n] = s;
   const card = cardOf(n);
   card.dataset.status = s;
   const badge = $(`[data-badge="${n}"]`, card);
-  badge.className = `badge ${s}`;
-  badge.textContent = LABEL[s];
+  if (badge) { badge.className = `badge ${s}`; badge.textContent = LABEL[s]; }
+  // 画格 01（小说理解）跟随阶段1 状态
+  if (n === 1) {
+    const f1 = filmOf(1);
+    if (f1) {
+      f1.dataset.status = s;
+      const b1 = $('[data-badge="1a"]', f1);
+      if (b1) { b1.className = `badge ${s}`; b1.textContent = LABEL[s]; }
+    }
+  }
   updateRerun();
 }
 
@@ -122,7 +134,7 @@ function setInputDetails(n, obj) {
 }
 
 function markMock(n) {
-  const head = $(`.stage[data-stage="${n}"] .stage-head`);
+  const head = $(`.stage[data-stage="${n}"] .film-head`);
   if (head && !$('.mock-tag', head)) {
     const tag = document.createElement('span');
     tag.className = 'chip warn mock-tag';
@@ -217,6 +229,8 @@ function resetRun() {
     $('.out', cardOf(n)).innerHTML = '';
     setInputDetails(n, null);
   });
+  const f1Out = $('.film[data-film="1"] .out');
+  if (f1Out) f1Out.innerHTML = '';
   state.profile = null; state.script = null; state.board = null; state.rows = [];
   renderTable();
 }
@@ -363,13 +377,15 @@ function charRow(c) {
 
 function renderStage1() {
   const p = state.profile;
-  const out = $('.out', cardOf(1));
-  if (!p) { out.innerHTML = ''; return; }
+  const outNovel = $('.film[data-film="1"] .out');
+  const outRoles = $('.out[data-part="roles"]', cardOf(1));
+  if (!p) { if (outNovel) outNovel.innerHTML = ''; if (outRoles) outRoles.innerHTML = ''; return; }
   const nv = p.novel || {};
   const chars = p.characters || [];
   const scenes = p.scenes || [];
 
-  out.innerHTML = `
+  // 画格 01：小说理解
+  if (outNovel) outNovel.innerHTML = `
     <div class="novel-box">
       <div class="novel-title">
         <b>${esc(nv.title_guess || '（未给出标题）')}</b>
@@ -382,8 +398,10 @@ function renderStage1() {
         <dt>梗概</dt><dd>${esc(nv.plot_summary || '—')}</dd>
         <dt>结构</dt><dd>${(nv.structure || []).map((s) => `${esc(s.stage || '')}：${esc((s.content || '').slice(0, 60))}`).join(' ／ ') || '—'}</dd>
       </dl>
-    </div>
+    </div>`;
 
+  // 画格 02：角色档案 + 场景表
+  if (outRoles) outRoles.innerHTML = `
     <div class="sec-title">角色档案 <em>共 ${chars.length} 人（来自原文抽取，可点 × 删除后重跑阶段2）</em></div>
     <table><thead><tr><th>角色</th><th>类别</th><th>身份</th><th>性格特征</th><th></th></tr></thead>
       <tbody>${chars.map(charRow).join('')}</tbody></table>
@@ -608,6 +626,32 @@ async function loadSample(quiet) {
   } catch { banner('red', '载入示例失败'); }
 }
 
+/* 首屏演示：用离线样本数据填充四个胶片画格并全部点亮，便于展示成品界面。
+   用户一旦编辑原文或点「一键跑通」，正常流程会 resetRun 覆盖这些演示数据。 */
+async function loadDemo() {
+  try {
+    const [mock, sample] = await Promise.all([
+      fetch('/api/mock').then((r) => r.json()),
+      fetch('/api/sample').then((r) => r.json()),
+    ]);
+    if (sample.text) { ta.value = sample.text; ta.dispatchEvent(new Event('input')); }
+    state.mode = 'mock';
+    state.profile = mock.profile;
+    state.script = mock.script;
+    state.board = mock.storyboard;
+    renderStage1();
+    renderStage2();
+    renderStage3();
+    renderTable();
+    [1, 2, 3].forEach((n) => { setStatus(n, 'success'); });
+    $('#btnExportJson').disabled = false;
+    $('#btnExportMd').disabled = false;
+    setDeviceTime();
+  } catch {
+    // 演示数据加载失败不影响后续手动跑通
+  }
+}
+
 async function init() {
   try {
     const h = await fetch('/api/health').then((r) => r.json());
@@ -644,22 +688,27 @@ async function init() {
 
   $('#btnSample').addEventListener('click', () => loadSample());
 
-  // ?demo=1：载入示例文本 + 离线样本并自动跑一遍，方便答辩时直接展示成品界面
+  // 参数化自动流程：这些场景不加载首屏演示数据
   const qs = new URLSearchParams(location.search);
+  const st = qs.get('selftest');
+  let autoFlow = false;
+  // ?demo=1：载入示例文本 + 离线样本并自动跑一遍，方便答辩时直接展示成品界面
   if (qs.get('demo') === '1') {
+    autoFlow = true;
     $('#mockMode').checked = true;
     await loadSample(true);
     runAll();
   }
   // ?run=local：不走离线样本，用本地解析引擎真实跑一遍（演示"任意文本都能跑通"）
   if (qs.get('run') === 'local') {
+    autoFlow = true;
     $('#mockMode').checked = false;
     await loadSample(true);
     runAll();
   }
   // ?selftest=empty|invalid：验收用，自动清空/填垃圾内容并点一次「一键跑通」，用于截图失败提示
-  const st = qs.get('selftest');
   if (st === 'empty' || st === 'invalid') {
+    autoFlow = true;
     $('#mockMode').checked = false;
     ta.value = st === 'empty' ? '' : 'hello world';
     ta.dispatchEvent(new Event('input'));
@@ -696,6 +745,9 @@ async function init() {
   });
 
   updateRerun();
+
+  // 首屏默认：无参数化流程时用离线样本填充四个画格并点亮
+  if (!autoFlow) await loadDemo();
 }
 
 init();
