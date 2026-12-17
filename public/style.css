@@ -3,12 +3,12 @@
    三级灰度 / 单一暖红主色 / 胶片颗粒 / 暗角 / 维港夜景
    =========================================================== */
 :root {
-  /* 三级灰度：背景 → 面板 → 输入区，逐层提亮 */
-  --bg:       #0b0e13;   /* 背景（最深） */
-  --panel:    #1a1f27;   /* 面板（中） */
-  --input:    #252c36;   /* 输入区（最亮） */
-  --line:     #333c48;   /* 统一描边 */
-  --line-soft:#29313b;
+  /* 三级灰度：背景 → 面板 → 输入区，逐层提亮（中灰区间，不再死黑） */
+  --bg:       #131924;   /* 背景兜底 */
+  --panel:    #242d3b;   /* 面板（中灰） */
+  --input:    #313d4e;   /* 输入区（亮灰） */
+  --line:     #455267;   /* 统一描边（清晰可见） */
+  --line-soft:#374353;
 
   /* 文字对比度：正文 87% 白，次要 60%，弱化 45% */
   --ink:      rgba(238, 236, 230, .87);
@@ -37,12 +37,12 @@ body::before {
   opacity: .05; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-body::after { background: radial-gradient(ellipse at 50% 42%, transparent 50%, rgba(0,0,0,.34) 100%); z-index: 9997; }
+body::after { background: radial-gradient(ellipse at 50% 42%, transparent 62%, rgba(0,0,0,.14) 100%); z-index: 9997; }
 
 body {
   margin: 0;
   background:
-    linear-gradient(rgba(9, 12, 17, .66), rgba(9, 12, 17, .72)),
+    linear-gradient(rgba(9, 14, 22, .28), rgba(9, 14, 22, .42)),
     url("/victoria-harbour.jpg") center center / cover no-repeat fixed,
     var(--bg);
   color: var(--ink);
@@ -417,14 +417,14 @@ td .alias { color: var(--ink-3); font-size: 10.5px; }
 .side-status { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 11px; color: var(--ink-2); }
 .log-card pre { max-height: 180px; overflow: auto; font-size: 10.5px; }
 .export-card .btn { display: block; width: 100%; margin-top: 8px; }
-.reel-card .deco-vinyl { position: absolute; width: 90px; right: -26px; top: -26px; opacity: .3; transform: rotate(20deg); pointer-events: none; }
-.side-deco { position: absolute; width: 150px; right: 8px; bottom: -20px; opacity: .22; transform: rotate(-8deg); pointer-events: none; }
+.reel-card .deco-vinyl { position: absolute; width: 104px; right: -30px; top: -30px; opacity: .52; transform: rotate(20deg); pointer-events: none; }
+.side-deco { position: absolute; width: 168px; right: 18px; bottom: 6px; opacity: .5; transform: rotate(-8deg); pointer-events: none; z-index: 0; }
 
-/* ---------- 港风贴纸点缀 ---------- */
-.deco { position: fixed; pointer-events: none; z-index: 5; }
-.deco-clap { width: 100px; left: 12px; bottom: 28px; opacity: .28; transform: rotate(-12deg); }
-.deco-phone { width: 86px; right: 16px; top: 130px; opacity: .22; transform: rotate(9deg); }
-.deco-strip { width: 58px; right: 8px; bottom: 42px; opacity: .2; transform: rotate(6deg); }
+/* ---------- 港风贴纸点缀：清晰可辨但不抢戏 ---------- */
+.deco { position: fixed; pointer-events: none; z-index: 6; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+.deco-clap { width: 116px; left: 6px; bottom: 40px; opacity: .6; transform: rotate(-13deg); }
+.deco-phone { width: 96px; right: 8px; top: 96px; opacity: .52; transform: rotate(9deg); }
+.deco-strip { width: 72px; right: 6px; bottom: 72px; opacity: .55; transform: rotate(7deg); }
 
 /* ---------- Toast ---------- */
 .toast {
