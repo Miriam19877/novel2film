@@ -865,7 +865,7 @@ async function init() {
     banner('blue', `已导入 ${f.name}（${text.replace(/\s/g, '').length} 字）`, false);
   });
 
-  $('#btnSample').addEventListener('click', () => loadSample());
+  if ($('#btnSample')) $('#btnSample').addEventListener('click', () => loadSample());
 
   // 参数化自动流程：这些场景不加载首屏演示数据
   const qs = new URLSearchParams(location.search);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>AIGC 小说影视化流水线</title>
+<title>AIGC 小說影視化流水線</title>
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -16,18 +16,18 @@
       <div class="brand">
         <div class="logo">影</div>
         <div class="brand-text">
-          <h1>AIGC 小说影视化流水线</h1>
-          <p class="sub">小说理解与角色档案 → 剧本对白 → 分镜描述</p>
+          <h1>AIGC 小說影視化流水線</h1>
+          <p class="sub">小說理解與角色檔案 → 劇本對白 → 分鏡描述</p>
         </div>
       </div>
       <div class="meta">
         <button class="btn ghost" id="btnNew">新建</button>
-        <button class="btn ghost" id="btnSave">保存</button>
+        <button class="btn ghost" id="btnSave">儲存</button>
         <div class="export-wrap">
-          <button class="btn ghost" id="btnExport" disabled aria-haspopup="true" aria-expanded="false">导出 ▾</button>
+          <button class="btn ghost" id="btnExport" disabled aria-haspopup="true" aria-expanded="false">匯出 ▾</button>
           <div class="export-menu" id="exportMenu" hidden>
-            <button id="btnExportJson" disabled>导出 JSON</button>
-            <button id="btnExportMd" disabled>导出 Markdown</button>
+            <button id="btnExportJson" disabled>匯出 JSON</button>
+            <button id="btnExportMd" disabled>匯出 Markdown</button>
           </div>
         </div>
       </div>
@@ -62,7 +62,6 @@
         <div class="input-row input-row-text">
           <label class="file-btn">导入 txt<input type="file" id="file" accept=".txt,.md" hidden /></label>
           <button class="btn ghost" id="btnPaste">粘贴</button>
-          <button class="btn ghost" id="btnSample">载入示例文本</button>
           <button class="btn ghost" id="btnClear">清空</button>
           <span class="row-spacer"></span>
           <span class="validate-state" id="validateState">等待输入</span>
@@ -232,7 +231,7 @@
   <aside class="side-col">
     <div class="side-card reel-card">
       <div class="side-inner">
-        <img class="deco deco-vinyl" src="/stickers/vinyl.png" alt="" />
+        <img class="deco deco-vinyl" src="/stickers/filmreel.png" alt="" />
       </div>
       <h3>拍摄现场</h3>
       <p class="side-sub">NOVEL → SCREENPLAY → STORYBOARD</p>
@@ -260,8 +259,8 @@
 
 <!-- 港风贴纸点缀（绝对定位，不挡交互） -->
 <img class="deco deco-clap" src="/stickers/clapboard.png" alt="" />
-<img class="deco deco-phone" src="/stickers/phone.png" alt="" />
 <img class="deco deco-strip" src="/stickers/filmstrip.png" alt="" />
+<img class="deco deco-gramo" src="/stickers/gramophone.png" alt="" />
 
 <script src="/match.js"></script>
 <script src="/app.js"></script>

@@ -8,7 +8,8 @@
 :root {
   /* 指定配色变量 */
   --ink:     #0B1412;   /* 页面底色 / 深墨绿 */
-  --panel:   #14231E;   /* 面板底色（不透明，去毛玻璃） */
+  --panel:   rgba(20,35,30,.84);    /* 面板底色：半透明，透出维港晚霞 */
+  --panel-solid: #14231E;
   --text:    #F6ECD4;   /* 主文字、标题 */
   --muted:   #B5A98F;   /* 次要文字：占位符、字数、空态 */
   --amber:   #FFB23E;   /* 钠灯、主按钮、重点光 */
@@ -16,7 +17,7 @@
   --cyan:    #2CE0C4;   /* 成功状态、进度、链接、时间码 */
   --brass:   #B08A3E;   /* 仅用于细线、铭牌、小装饰 */
 
-  --paper:    #1B2B25;              /* 深绿夜稿纸 */
+  --paper:    rgba(27,43,37,.88);   /* 深绿夜稿纸 */
   --line:     rgba(176,138,62,.42); /* 黄铜细线 */
   --line-soft:rgba(176,138,62,.22);
   --shadow:   0 10px 28px rgba(0,0,0,.55);
@@ -44,11 +45,11 @@ body {
   background-color: var(--ink);
   background-image:
     linear-gradient(180deg,
-      rgba(11,20,18,.20) 0%,
-      rgba(11,20,18,.34) 13%,
-      rgba(11,20,18,.72) 36%,
-      rgba(11,20,18,.82) 100%),
-    radial-gradient(ellipse 82% 48% at 52% 64%, rgba(6,14,12,.36), transparent 74%),
+      rgba(11,20,18,.06) 0%,
+      rgba(11,20,18,.14) 14%,
+      rgba(11,20,18,.40) 38%,
+      rgba(11,20,18,.56) 100%),
+    radial-gradient(ellipse 82% 48% at 52% 64%, rgba(6,14,12,.16), transparent 74%),
     url("/victoria-harbour.jpg");
   background-position: center, center, center 30%;
   background-size: cover;
@@ -66,7 +67,7 @@ body::before {
 body::after {
   z-index: 9997;
   background:
-    radial-gradient(ellipse at 50% 44%, transparent 56%, rgba(5,12,10,.42) 100%),
+    radial-gradient(ellipse at 50% 44%, transparent 60%, rgba(5,12,10,.24) 100%),
     repeating-linear-gradient(103deg, transparent 0 28px, rgba(246,236,212,.016) 28px 29px);
 }
 
@@ -113,8 +114,8 @@ body:has(#btnRun:active) .cinema-bar { height: 46px; }
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 18px 28px;
-  background: var(--panel); /* 不透明，去毛玻璃 */
+  padding: 20px 28px;
+  background: rgba(20,35,30,.88);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow), inset 0 1px 0 rgba(176,138,62,.15);
@@ -137,12 +138,28 @@ body:has(#btnRun:active) .cinema-bar { height: 46px; }
   content: ""; position: absolute; left: 4px; right: 4px; bottom: 3px; height: 1px;
   background: var(--brass); opacity: .7;
 }
-.brand-text h1 {
-  margin: 0; font: 900 21px/1.35 var(--font-serif);
-  letter-spacing: 2px; color: var(--text);
-  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+/* 电影片名式排版：竖细金线 + 金属光泽繁体片名 + 渐隐底线 */
+.brand-text { position: relative; padding-left: 14px; }
+.brand-text::before {
+  content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 1px;
+  background: linear-gradient(180deg, transparent, var(--brass) 22%, var(--amber) 55%, transparent);
 }
-.sub { margin: 4px 0 0; font: 500 11px/1.5 var(--font-narrow); color: var(--muted); letter-spacing: 1.5px; }
+.brand-text h1 {
+  margin: 0; font: 900 23px/1.25 var(--font-serif);
+  letter-spacing: 4px; color: var(--text);
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.7));
+}
+@supports (-webkit-background-clip: text) {
+  .brand-text h1 {
+    background: linear-gradient(180deg, #FFF7E2 0%, #F6ECD4 52%, #D9BF8A 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+}
+.brand-text h1::after {
+  content: ""; display: block; height: 1px; margin-top: 6px;
+  background: linear-gradient(90deg, var(--brass) 0%, rgba(176,138,62,.35) 45%, transparent 76%);
+}
+.sub { margin: 7px 0 0; font: 500 10.5px/1.5 var(--font-narrow); color: var(--muted); letter-spacing: 2.4px; }
 .meta { display: flex; align-items: center; gap: 8px; }
 .export-wrap { position: relative; }
 .export-menu {
@@ -199,28 +216,26 @@ body:has(#btnRun:active) .cinema-bar { height: 46px; }
 .btn.small { padding: 5px 11px; font-size: 11.5px; min-height: 28px; }
 .row-spacer { flex: 1; }
 
-/* 全页最亮元素：一键跑通 = 琥珀灯管文字 + 三层光晕 + 轻微闪烁 */
+/* 全页最亮元素：一键跑通 = 实心琥珀 + 深墨绿粗体，克制柔光、文字清晰无眩光 */
 .btn.primary {
   position: relative; overflow: visible;
-  background: rgba(11,20,18,.94);
-  border: 1.5px solid var(--amber); color: var(--amber);
-  font-weight: 700; padding: 9px 26px; letter-spacing: 2px;
-  font-size: 13.5px;
-  text-shadow: 0 0 4px rgba(255,178,62,.95), 0 0 12px rgba(255,178,62,.7), 0 0 26px rgba(255,178,62,.4);
-  box-shadow: 0 0 16px rgba(255,178,62,.28), inset 0 0 14px rgba(255,178,62,.12);
-  animation: tubeFlicker 7s infinite;
+  background: linear-gradient(180deg, #FFC05C 0%, var(--amber) 100%);
+  border: 1px solid #FFD589; color: var(--ink);
+  font-weight: 700; padding: 10px 28px; letter-spacing: 2.5px;
+  font-size: 14px; text-shadow: none;
+  box-shadow: 0 2px 12px rgba(255,178,62,.22), inset 0 1px 0 rgba(255,255,255,.4);
 }
 .btn.primary:hover:not(:disabled) {
-  background: rgba(255,178,62,.12); border-color: #ffd27a; color: #ffd27a;
-  text-shadow: 0 0 6px #fff3d6, 0 0 18px rgba(255,178,62,.95), 0 0 36px rgba(255,178,62,.6);
-  box-shadow: 0 0 26px rgba(255,178,62,.46), inset 0 0 20px rgba(255,178,62,.18);
+  background: linear-gradient(180deg, #FFD07A 0%, #FFBC4B 100%);
+  border-color: #FFE2A8; color: var(--ink);
+  box-shadow: 0 3px 16px rgba(255,178,62,.32), inset 0 1px 0 rgba(255,255,255,.5);
 }
 .btn.primary:active:not(:disabled)::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(102deg, transparent 18%, rgba(255,255,255,.8) 46%, transparent 58%);
+  background: linear-gradient(102deg, transparent 18%, rgba(255,255,255,.42) 46%, transparent 58%);
   animation: filmFlash .26s ease-out;
 }
-.btn.primary:disabled { background: rgba(20,35,30,.9); border-color: #6e5b34; color: #9c8759; text-shadow: none; box-shadow: none; }
+.btn.primary:disabled { background: #5C5A4B; border-color: #706B58; color: rgba(246,236,212,.65); box-shadow: none; }
 
 /* ---------- 总进度条：五格胶片齿孔 ---------- */
 .flowbar {
@@ -243,16 +258,20 @@ body:has(#btnRun:active) .cinema-bar { height: 46px; }
   opacity: .75; pointer-events: none;
 }
 .flow-step.active { color: var(--magenta); }
-.flow-step.active i { border-color: var(--magenta); color: var(--magenta); box-shadow: 0 0 12px rgba(255,45,111,.5); animation: pulse 1.2s infinite; }
+.flow-step.active i { border-color: var(--magenta); color: var(--magenta); box-shadow: 0 0 8px rgba(255,45,111,.28); animation: pulse 1.2s infinite; }
 .flow-step.done { color: var(--cyan); }
-/* 已完成：倾斜红章「過」 */
+/* 已完成：精致细双线圆形朱印「過」——五枚统一、简洁克制 */
 .flow-step.done i {
-  font-size: 0; border-color: var(--magenta); background: rgba(255,45,111,.12);
-  transform: rotate(-12deg); box-shadow: 0 0 8px rgba(255,45,111,.28);
+  font-size: 0; width: 23px; height: 23px; border-radius: 50%;
+  border: 1px solid rgba(226,112,138,.72);
+  background: rgba(255,45,111,.06);
+  transform: rotate(-8deg);
+  box-shadow: inset 0 0 0 1.5px rgba(20,35,30,.9), inset 0 0 0 2.5px rgba(226,112,138,.30);
 }
+.flow-step.done i::before { display: none; }
 .flow-step.done i::after {
-  content: "過"; font: 900 13px/1 var(--font-serif); color: var(--magenta);
-  text-shadow: 0 0 8px rgba(255,45,111,.6);
+  content: "過"; font: 700 12px/1 var(--font-serif); color: #E8879E;
+  letter-spacing: 0; text-shadow: none;
 }
 .flow-line { flex: 1; min-width: 12px; height: 1px; background: var(--line); }
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
@@ -324,7 +343,7 @@ select:focus { border-color: var(--cyan); }
 .run-label { display: inline-flex; align-items: center; gap: 8px; }
 .btn.primary.loading .run-label::before {
   content: ""; width: 13px; height: 13px; border-radius: 50%;
-  border: 2px solid rgba(255,178,62,.3); border-top-color: var(--amber); animation: spin .7s linear infinite;
+  border: 2px solid rgba(11,20,18,.25); border-top-color: var(--ink); animation: spin .7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 .stop-btn { border-color: var(--magenta); color: var(--magenta); }
@@ -386,13 +405,13 @@ select:focus { border-color: var(--cyan); }
 .film[data-status="failed"] .status-icon { display: inline-block; background: var(--magenta); position: relative; box-shadow: 0 0 10px rgba(255,45,111,.6); }
 .film[data-status="failed"] .status-icon::after { content: "✕"; position: absolute; inset: 0; color: var(--text); font-size: 10px; display: grid; place-items: center; }
 
-/* 倾斜印章「已通过」+ 小灯点 */
+/* 倾斜细线朱印「已通过」+ 青色小灯点（与流程「過」章同一套语言） */
 .seal {
-  display: none; font: 900 11px/1 var(--font-serif);
-  color: var(--magenta); border: 1.5px solid var(--magenta); border-radius: 2px;
-  padding: 4px 7px; letter-spacing: 2px; transform: rotate(-8deg);
-  position: relative; text-shadow: 0 0 8px rgba(255,45,111,.5);
-  box-shadow: inset 0 0 6px rgba(255,45,111,.14);
+  display: none; font: 700 10.5px/1 var(--font-serif);
+  color: #E8879E; border: 1px solid rgba(226,112,138,.68); border-radius: 2px;
+  padding: 4px 7px; letter-spacing: 2px; transform: rotate(-7deg);
+  position: relative; text-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(226,112,138,.2);
 }
 .seal::before {
   content: ""; position: absolute; right: -8px; top: -4px; width: 5px; height: 5px;
@@ -542,17 +561,21 @@ td .alias { color: var(--muted); font-size: 10.5px; }
 .export-card .btn { display: block; width: 100%; margin-top: 8px; }
 .export-card .btn.ghost { border: 1px solid var(--brass); background: linear-gradient(180deg, rgba(176,138,62,.15), rgba(176,138,62,.04)); color: var(--text); font-family: var(--font-serif); }
 .export-card .btn.ghost:hover:not(:disabled) { border-color: var(--amber); color: var(--amber); background: rgba(255,178,62,.12); }
-.reel-card .deco-vinyl { position: absolute; width: 96px; right: -26px; top: -26px; transform: rotate(20deg); pointer-events: none; }
-.side-deco { position: absolute; width: 164px; right: 16px; bottom: 6px; transform: rotate(-8deg); pointer-events: none; z-index: 0; }
+/* 右上角胶片贴纸：完整保留、等比显示、不得裁切 */
+.reel-card { overflow: visible; }
+.reel-card .deco-vinyl { position: absolute; width: 84px; height: auto; right: -18px; top: -22px; transform: rotate(-10deg); pointer-events: none; z-index: 3; }
+.side-deco { position: absolute; width: 156px; height: auto; right: 8px; bottom: 4px; transform: rotate(-8deg); pointer-events: none; z-index: 4; }
 
 /* ---------- 港风贴纸：高清原比、不模糊、不降透明度、深色描边浮出 ---------- */
 .deco {
   position: fixed; pointer-events: none; z-index: 6; height: auto;
   filter: drop-shadow(0 1px 0 rgba(0,0,0,.85)) drop-shadow(0 8px 18px rgba(0,0,0,.55));
 }
-.deco-clap { width: 124px; left: 16px; bottom: 36px; transform: rotate(-12deg); }
-.deco-phone { width: 100px; right: 16px; bottom: 152px; transform: rotate(8deg); }
-.deco-strip { width: 72px; right: 16px; bottom: 244px; transform: rotate(6deg); }
+.deco-clap { width: 128px; left: 12px; bottom: 20px; transform: rotate(-12deg); }
+/* 电影票上方的竖排胶片：向右倾斜，与原页面角度方式一致 */
+.deco-strip { width: 68px; right: 14px; bottom: 155px; transform: rotate(7deg); }
+/* 留声机：替代电话，安置于右下电影票左侧留白 */
+.deco-gramo { width: 94px; right: 174px; bottom: 18px; transform: rotate(-4deg); }
 
 /* ---------- Toast ---------- */
 .toast {
@@ -591,7 +614,7 @@ td .alias { color: var(--muted); font-size: 10.5px; }
 /* ---------- 响应式 ---------- */
 @media (max-width: 1180px) {
   .app-shell { padding: 14px 16px 50px; }
-  .app-shell::before, .deco-clap, .deco-phone, .deco-strip { display: none; }
+  .app-shell::before, .deco-clap, .deco-gramo, .deco-strip { display: none; }
 }
 @media (max-width: 760px) {
   body {
@@ -619,11 +642,11 @@ td .alias { color: var(--muted); font-size: 10.5px; }
   .titles h3 { font-size: 13px; white-space: nowrap; }
   .contract { font-size: 9.5px; }
   .card-actions { width: 100%; justify-content: flex-end; }
-  /* 移动端贴纸：缩小放页底，完整不切边、不挡内容 */
-  .deco-clap, .deco-phone, .deco-strip { display: block; position: absolute; opacity: 1; }
-  .deco-clap { width: 74px; left: 10px; bottom: 18px; }
-  .deco-strip { width: 42px; right: 10px; bottom: 18px; }
-  .deco-phone { display: none; }
+  /* 移动端贴纸：放页底留白，完整不切边、不挡内容 */
+  .deco-clap, .deco-gramo, .deco-strip { display: block; position: absolute; opacity: 1; }
+  .deco-clap { width: 76px; left: 8px; bottom: 16px; }
+  .deco-gramo { width: 56px; right: 62px; bottom: 16px; }
+  .deco-strip { width: 34px; right: 8px; bottom: 16px; transform: rotate(7deg); }
 }
 
 /* ---------- 减少动态效果 ---------- */
