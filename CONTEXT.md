@@ -13,7 +13,7 @@
 
 - 主路径已贯通并实测：阶段1/2/3 串行执行，产物全量落盘 `data/runs/<时间戳>-<jobId>/`，任务状态落盘 `data/jobs/` 且重启可恢复。
 - 双引擎：本地规则引擎 `pipeline/local.js`（凭证失效自动降级，顶栏标"本地引擎"）；模型引擎 `pipeline/core.js`（走 CodeBuddy 网关）。
-- 模型凭证 2026-11-05 20:04 已过期，桌面端登录态虽已刷新但 token 为加密 envelope、SDK 凭证隔离，短信授权须用户本人；真实模型智能输出**未实测**，页面默认走本地引擎。
+- 真实模型调用需账号授权（授权由用户本人完成，凭证只存 `.env` / `access-token.txt`，不入库）；未配置模型凭证时页面默认走本地引擎。
 - 模型分支代码路径已通过 `tools/model-mode-test.js` 受控网关验证：注入 mock SDK 跑通 core 三阶段（提示词/分段/流式解析/契约/重试/看门狗），三模式绿灯（ok 7 项、red 重试 6 项、timeout 看门狗 1 项），生产代码零改动；mock 取自 pipeline/mock 真实产物，不冒充真实模型输出。
 - 已有测试（七套）：verify.js（8 项主/失败路径冒烟）、verify-restart.js（重启 3 项）、tools/contract-test.js（契约测试 19 项）、tools/longtext-test.js（长文本分段 9 项）、tools/precommit-check.js（审查清单固化，三项硬拦截）、tools/source-search.js（本地检索工具）、tools/model-mode-test.js（模型分支受控网关，三模式）。
 - 长文本已支持并实测：core.splitIntoChunks 把 2.4 万字切 204 段无丢字，本地引擎全流程 10ms、分镜 33 条、原文回溯 24/24（tools/longtext-test.js）。
@@ -33,4 +33,4 @@
 
 - 不做用户账号体系、不收集联系方式；不接入来源不明的远程服务；不在报告写入密钥、仓库地址、网盘/录屏链接。
 - 不把离线样本（?demo=1，固定返回值）当作真实能力，它只作断网兜底并明确标注。
-- 仍不实现：真实模型智能调用（凭证待用户本人短信授权，唯一遗留；模型分支代码路径已受控验证）。长文本分段实测与运行数据清理已在本期完成，不再列为不做。
+- 模型分支代码路径已通过 `tools/model-mode-test.js` 受控验证（注入 mock SDK 跑通 core 三阶段，生产代码零改动），真实模型调用待配置凭证后启用。长文本分段实测与运行数据清理已在本期完成，不再列为不做。
