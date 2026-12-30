@@ -35,61 +35,61 @@
 
     <main>
       <!-- 总进度：输入 → 理解 → 角色 → 剧本 → 分镜 -->
-      <nav class="flowbar" id="flowbar" aria-label="流程进度">
-        <span class="flow-step" data-flow="0"><i>1</i>输入</span>
+      <nav class="flowbar" id="flowbar" aria-label="流程進度">
+        <span class="flow-step" data-flow="0"><i>1</i>輸入</span>
         <span class="flow-line"></span>
         <span class="flow-step" data-flow="1a"><i>2</i>理解</span>
         <span class="flow-line"></span>
         <span class="flow-step" data-flow="1"><i>3</i>角色</span>
         <span class="flow-line"></span>
-        <span class="flow-step" data-flow="2"><i>4</i>剧本</span>
+        <span class="flow-step" data-flow="2"><i>4</i>劇本</span>
         <span class="flow-line"></span>
-        <span class="flow-step" data-flow="3"><i>5</i>分镜</span>
+        <span class="flow-step" data-flow="3"><i>5</i>分鏡</span>
       </nav>
 
       <!-- ① 文本输入模块 -->
       <section class="panel input-panel">
         <div class="panel-head">
-          <h2>① 粘贴小说原文</h2>
+          <h2>① 貼上小說原文</h2>
           <span class="counter" id="counterWrap"><b id="count">0</b> / <span id="limit">2000</span> 字</span>
         </div>
         <div class="banner" id="banner" hidden></div>
         <div class="validate-tip" id="validateTip" hidden></div>
         <div class="textarea-wrap">
-          <textarea id="text" placeholder="把短篇小说全文粘贴到这里（建议 2 千字以内，长文会自动分段扫描）"></textarea>
+          <textarea id="text" placeholder="把短篇小說全文貼到這裡（建議 2 千字以內，長文會自動分段掃描）"></textarea>
         </div>
         <!-- 第一行：文本操作 -->
         <div class="input-row input-row-text">
-          <label class="file-btn">导入 txt<input type="file" id="file" accept=".txt,.md" hidden /></label>
-          <button class="btn ghost" id="btnPaste">粘贴</button>
+          <label class="file-btn">匯入 txt<input type="file" id="file" accept=".txt,.md" hidden /></label>
+          <button class="btn ghost" id="btnPaste">貼上</button>
           <button class="btn ghost" id="btnClear">清空</button>
           <span class="row-spacer"></span>
-          <span class="validate-state" id="validateState">等待输入</span>
+          <span class="validate-state" id="validateState">等待輸入</span>
         </div>
         <!-- 第二行：模型与生成 -->
         <div class="input-row input-row-run">
           <label class="switch model-switch">模型
             <select id="model">
               <option value="fast-model">fast-model（快）</option>
-              <option value="default-model">default-model（质量）</option>
+              <option value="default-model">default-model（質量）</option>
               <option value="balanced-model">balanced-model（均衡）</option>
               <option value="deepseek-v4.1-flash">deepseek-v4.1-flash</option>
               <option value="glm-5.3">glm-5.3</option>
               <option value="kimi-k3.1-pro">kimi-k3.1-pro</option>
             </select>
-            <button class="help-dot" id="modelHelp" title="模型说明" type="button">?</button>
+            <button class="help-dot" id="modelHelp" title="模型說明" type="button">?</button>
           </label>
           <div class="help-pop" id="helpPop" hidden>
-            <b>快 / 标准 / 高质量</b>
-            <p>fast-model（快）：响应快，适合短篇与快速预览；default-model（质量）：理解更深，适合复杂文本；balanced-model（均衡）：速度与质量兼顾。生成耗时随文本长度增加。</p>
+            <b>快 / 標準 / 高質量</b>
+            <p>fast-model（快）：回應快，適合短篇與快速預覽；default-model（質量）：理解更深，適合複雜文本；balanced-model（均衡）：速度與質量兼顧。生成耗時隨文本長度增加。</p>
           </div>
-          <label class="toggle" title="离线样本演示（不调用模型）">
+          <label class="toggle" title="離線樣本演示（不呼叫模型）">
             <input type="checkbox" id="mockMode" />
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span class="toggle-label">离线样本</span>
+            <span class="toggle-label">離線樣本</span>
           </label>
           <span class="row-spacer"></span>
-          <button class="btn primary" id="btnRun"><span class="run-label">一键跑通</span></button>
+          <button class="btn primary" id="btnRun"><span class="run-label">一鍵跑通</span></button>
           <button class="btn ghost stop-btn" id="btnStop" hidden>停止</button>
           <span class="kbd-hint">Ctrl + Enter</span>
         </div>
@@ -102,20 +102,20 @@
           <div class="film-head">
             <span class="film-no">01 / 04</span>
             <div class="titles">
-              <h3>小说理解</h3>
-              <p class="contract">输入：小说原文 ｜ 输出：novel（标题·主题·梗概·结构）</p>
+              <h3>小說理解</h3>
+              <p class="contract">輸入：小說原文 ｜ 輸出：novel（標題·主題·梗概·結構）</p>
             </div>
             <span class="status-icon" data-icon="1a" aria-hidden="true"></span>
-            <span class="seal">已通过</span>
-            <span class="badge idle" data-badge="1a">待运行</span>
+            <span class="seal">已通過</span>
+            <span class="badge idle" data-badge="1a">待運行</span>
             <div class="card-actions" data-actions="1a" hidden>
               <button class="icon-btn" data-view="1a" title="查看">查看</button>
-              <button class="icon-btn" data-copy="1a" title="复制">复制</button>
+              <button class="icon-btn" data-copy="1a" title="複製">複製</button>
               <button class="icon-btn" data-rerun="1" title="重新生成">重生成</button>
             </div>
           </div>
           <div class="out" data-part="novel"></div>
-          <button class="expand-btn" data-expand="1a" hidden>展开全文 ▾</button>
+          <button class="expand-btn" data-expand="1a" hidden>展開全文 ▾</button>
         </div>
 
         <div class="arrow" aria-hidden="true">▼</div>
@@ -125,23 +125,23 @@
           <div class="film-head">
             <span class="film-no">02 / 04</span>
             <div class="titles">
-              <h3>角色档案</h3>
-              <p class="contract">输出：characters[] + scenes[]（来自原文抽取）</p>
+              <h3>角色檔案</h3>
+              <p class="contract">輸出：characters[] + scenes[]（來自原文抽取）</p>
             </div>
             <span class="status-icon" data-icon="1" aria-hidden="true"></span>
-            <span class="seal">已通过</span>
-            <span class="badge idle" data-badge="1">待运行</span>
+            <span class="seal">已通過</span>
+            <span class="badge idle" data-badge="1">待運行</span>
             <button class="btn ghost small stop-btn" data-stop="1" hidden>停止</button>
             <button class="btn ghost small rerun-btn" data-rerun="1" hidden>重跑</button>
           </div>
           <div class="progress" hidden>
             <div class="bar"><i></i></div><span class="pct">0%</span>
-            <details class="logs-wrap" open><summary>运行日志</summary><pre class="logs"></pre></details>
+            <details class="logs-wrap" open><summary>運行日誌</summary><pre class="logs"></pre></details>
           </div>
-          <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+          <details class="io" hidden><summary>本階段輸入</summary><pre class="in"></pre></details>
           <div class="errbox" hidden></div>
           <div class="out" data-part="roles"></div>
-          <button class="expand-btn" data-expand="1" hidden>展开全文 ▾</button>
+          <button class="expand-btn" data-expand="1" hidden>展開全文 ▾</button>
         </div>
 
         <div class="arrow" aria-hidden="true">▼</div>
@@ -151,25 +151,25 @@
           <div class="film-head">
             <span class="film-no">03 / 04</span>
             <div class="titles">
-              <h3>剧本对白</h3>
-              <p class="contract">输入：characters + scenes ｜ 输出：dialogue[]（speaker/line/tone/emotion）</p>
+              <h3>劇本對白</h3>
+              <p class="contract">輸入：characters + scenes ｜ 輸出：dialogue[]（speaker/line/tone/emotion）</p>
             </div>
             <span class="status-icon" data-icon="2" aria-hidden="true"></span>
-            <span class="seal">已通过</span>
-            <span class="badge idle" data-badge="2">待运行</span>
+            <span class="seal">已通過</span>
+            <span class="badge idle" data-badge="2">待運行</span>
             <button class="btn ghost small stop-btn" data-stop="2" hidden>停止</button>
             <button class="btn ghost small rerun-btn" data-rerun="2" hidden>重跑</button>
           </div>
           <div class="progress" hidden>
             <div class="bar"><i></i></div><span class="pct">0%</span>
-            <details class="logs-wrap" open><summary>运行日志</summary><pre class="logs"></pre></details>
+            <details class="logs-wrap" open><summary>運行日誌</summary><pre class="logs"></pre></details>
           </div>
-          <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+          <details class="io" hidden><summary>本階段輸入</summary><pre class="in"></pre></details>
           <div class="errbox" hidden></div>
           <div class="out"></div>
-          <button class="expand-btn" data-expand="2" hidden>展开全文 ▾</button>
+          <button class="expand-btn" data-expand="2" hidden>展開全文 ▾</button>
           <div class="card-actions bottom-actions" data-actions="2" hidden>
-            <button class="icon-btn" data-copy="2" title="复制">复制</button>
+            <button class="icon-btn" data-copy="2" title="複製">複製</button>
             <button class="icon-btn" data-rerun="2" title="重新生成">重生成</button>
           </div>
         </div>
@@ -181,25 +181,25 @@
           <div class="film-head">
             <span class="film-no">04 / 04</span>
             <div class="titles">
-              <h3>分镜描述</h3>
-              <p class="contract">输入：dialogue + 角色/场景 ｜ 输出：shot[]（景别/机位/画面/台词）</p>
+              <h3>分鏡描述</h3>
+              <p class="contract">輸入：dialogue + 角色/場景 ｜ 輸出：shot[]（景別/機位/畫面/臺詞）</p>
             </div>
             <span class="status-icon" data-icon="3" aria-hidden="true"></span>
-            <span class="seal">已通过</span>
-            <span class="badge idle" data-badge="3">待运行</span>
+            <span class="seal">已通過</span>
+            <span class="badge idle" data-badge="3">待運行</span>
             <button class="btn ghost small stop-btn" data-stop="3" hidden>停止</button>
             <button class="btn ghost small rerun-btn" data-rerun="3" hidden>重跑</button>
           </div>
           <div class="progress" hidden>
             <div class="bar"><i></i></div><span class="pct">0%</span>
-            <details class="logs-wrap" open><summary>运行日志</summary><pre class="logs"></pre></details>
+            <details class="logs-wrap" open><summary>運行日誌</summary><pre class="logs"></pre></details>
           </div>
-          <details class="io" hidden><summary>本阶段输入</summary><pre class="in"></pre></details>
+          <details class="io" hidden><summary>本階段輸入</summary><pre class="in"></pre></details>
           <div class="errbox" hidden></div>
           <div class="out"></div>
-          <button class="expand-btn" data-expand="3" hidden>展开全文 ▾</button>
+          <button class="expand-btn" data-expand="3" hidden>展開全文 ▾</button>
           <div class="card-actions bottom-actions" data-actions="3" hidden>
-            <button class="icon-btn" data-copy="3" title="复制">复制</button>
+            <button class="icon-btn" data-copy="3" title="複製">複製</button>
             <button class="icon-btn" data-rerun="3" title="重新生成">重生成</button>
           </div>
         </div>
@@ -208,20 +208,20 @@
       <!-- ⑦ 对照表模块 -->
       <section class="panel table-panel">
         <div class="panel-head">
-          <h2>④ 对照表：原文片段 → 剧本对白 → 分镜描述</h2>
+          <h2>④ 對照表：原文片段 → 劇本對白 → 分鏡描述</h2>
           <span class="hint" id="tableStat">尚未生成</span>
         </div>
         <div class="banner soft" id="tableWarn" hidden></div>
         <div class="table-wrap">
           <table id="crossTable">
-            <thead><tr><th style="width:30%">原文片段</th><th style="width:30%">剧本对白</th><th>分镜描述</th></tr></thead>
-            <tbody><tr class="empty-row"><td colspan="3">点击「一键跑通」后在此生成对照表（要求不少于 10 条）</td></tr></tbody>
+            <thead><tr><th style="width:30%">原文片段</th><th style="width:30%">劇本對白</th><th>分鏡描述</th></tr></thead>
+            <tbody><tr class="empty-row"><td colspan="3">點擊「一鍵跑通」後在此生成對照表（要求不少於 10 條）</td></tr></tbody>
           </table>
         </div>
       </section>
 
       <footer class="foot">
-        <span>产物落盘：data/runs/ ｜ 三阶段 JSON 契约由服务端校验，失败自动重试</span>
+        <span>產物落盤：data/runs/ ｜ 三階段 JSON 契約由服務端校驗，失敗自動重試</span>
         <span id="runStamp"></span>
       </footer>
     </main>
@@ -233,25 +233,25 @@
       <div class="side-inner">
         <img class="deco deco-vinyl" src="/stickers/filmreel.png" alt="" />
       </div>
-      <h3>拍摄现场</h3>
+      <h3>拍攝現場</h3>
       <p class="side-sub">NOVEL → SCREENPLAY → STORYBOARD</p>
       <ul class="side-flow" id="sideFlow">
-        <li data-flow="1a"><i></i>小说理解</li>
-        <li data-flow="1"><i></i>角色档案</li>
-        <li data-flow="2"><i></i>剧本对白</li>
-        <li data-flow="3"><i></i>分镜描述</li>
+        <li data-flow="1a"><i></i>小說理解</li>
+        <li data-flow="1"><i></i>角色檔案</li>
+        <li data-flow="2"><i></i>劇本對白</li>
+        <li data-flow="3"><i></i>分鏡描述</li>
       </ul>
-      <div class="side-status" id="sideStatus">就绪 · 等待输入</div>
+      <div class="side-status" id="sideStatus">就緒 · 等待輸入</div>
     </div>
     <div class="side-card log-card">
-      <h3>最新日志</h3>
-      <pre id="sideLog">尚无运行记录</pre>
+      <h3>最新日誌</h3>
+      <pre id="sideLog">尚無運行記錄</pre>
     </div>
     <div class="side-card export-card">
-      <h3>导出 / 保存</h3>
-      <button class="btn ghost" id="sideSave">保存产物</button>
-      <button class="btn ghost" id="sideExportJson" disabled>导出 JSON</button>
-      <button class="btn ghost" id="sideExportMd" disabled>导出 Markdown</button>
+      <h3>匯出 / 儲存</h3>
+      <button class="btn ghost" id="sideSave">儲存產物</button>
+      <button class="btn ghost" id="sideExportJson" disabled>匯出 JSON</button>
+      <button class="btn ghost" id="sideExportMd" disabled>匯出 Markdown</button>
     </div>
     <img class="deco deco-ticket side-deco" src="/stickers/ticket.png" alt="" />
   </aside>
@@ -260,7 +260,6 @@
 <!-- 港风贴纸点缀（绝对定位，不挡交互） -->
 <img class="deco deco-clap" src="/stickers/clapboard.png" alt="" />
 <img class="deco deco-strip" src="/stickers/filmstrip.png" alt="" />
-<img class="deco deco-gramo" src="/stickers/gramophone.png" alt="" />
 
 <script src="/match.js"></script>
 <script src="/app.js"></script>

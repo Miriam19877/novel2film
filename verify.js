@@ -2,6 +2,7 @@
  * 实测脚本（对应实验3报告第 4 节）
  * 用法：
  *   node verify.js          正常模式：成功1次 + 失败2次 + 违规数据2次 + 产物落盘
+ *   node verify.js local    本地引擎模式：成功路径强制 engine=local（秒级跑通，验收用）
  *   node verify.js after    重启模式：产物是否仍在 + 旧任务是否失效
  * 结果同时写入 data/verify-output.txt
  */
@@ -37,7 +38,7 @@ async function poll(id, ms = 90000) {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
         const { code, json } = await call(`/api/job/${id}`);
-        if (json && json.status && json.status !== 'running') return { code, json };
+        if (json && json.status && json.status !== 'running' && json.status !== 'queued') return { code, json };
         await new Promise((r) => setTimeout(r, 500));
     }
     return { code: 0, json: { status: 'timeout' } };
@@ -52,8 +53,13 @@ function newestRun() {
 }
 
 (async () => {
+    const mode = process.argv[2] || '';        // '' | 'local' | 'after'
+    const useLocal = mode === 'local';          // 本地引擎模式：成功路径与要素不足强制 engine=local
+    const POLL_MS = useLocal ? 30000 : 300000;  // 本地秒级；真实模型给足 5 分钟
+
     say('=========== 实验3 实测 ===========');
     say('服务：' + BASE);
+    say('模式：' + (useLocal ? '本地引擎（engine=local，秒级验收）' : mode === 'after' ? '重启验证' : '默认（按凭证自动选引擎）'));
     say('时间：' + new Date().toLocaleString('zh-CN'));
     say('');
 
@@ -67,11 +73,13 @@ function newestRun() {
 
     // ---------- ① 成功 ----------
     const text = fs.readFileSync(path.join(ROOT, 'novel.txt'), 'utf8');
-    say(`① 成功调用：输入《压岁钱》节选 ${text.replace(/\s/g, '').length} 字`);
-    const s1 = await call('/api/stage/1', { method: 'POST', body: { text } });
+    say(`① 成功调用：输入《压岁钱》节选 ${text.replace(/\s/g, '').length} 字${useLocal ? '（强制本地引擎）' : ''}`);
+    const body1 = { text };
+    if (useLocal) body1.engine = 'local';
+    const s1 = await call('/api/stage/1', { method: 'POST', body: body1 });
     say('   POST /api/stage/1 → ' + s1.code + ' ' + JSON.stringify(s1.json));
     if (s1.code === 202 && s1.json.jobId) {
-        const r = await poll(s1.json.jobId);
+        const r = await poll(s1.json.jobId, POLL_MS);
         const o = (r.json && r.json.output) || {};
         const cs = o.characters || [];
         const sc = o.scenes || [];
@@ -102,10 +110,12 @@ function newestRun() {
 
     // ---------- ③ 非小说文本 ----------
     say('③ 失败调用：非小说文本 hello world');
-    const s2 = await call('/api/stage/1', { method: 'POST', body: { text: 'hello world' } });
+    const body3 = { text: 'hello world' };
+    if (useLocal) body3.engine = 'local';
+    const s2 = await call('/api/stage/1', { method: 'POST', body: body3 });
     say('   POST /api/stage/1 {"text":"hello world"} → ' + s2.code + ' ' + JSON.stringify(s2.json));
     if (s2.code === 202 && s2.json.jobId) {
-        const r = await poll(s2.json.jobId);
+        const r = await poll(s2.json.jobId, POLL_MS);
         const e = r.json.error || {};
         if (r.json.status === 'failed' && e.code === 'INSUFFICIENT') {
             ok('3. 要素不足判失败', `failed / INSUFFICIENT「${e.message}」`);

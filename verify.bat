@@ -13,10 +13,12 @@ if errorlevel 1 (
 )
 
 :run
-node verify.js
+node verify.js local
 echo.
 echo --------------------------------------------------
 echo  Output saved to data\verify-output.txt
+echo  （本模式用本地引擎，秒级跑通主路径；若要测真实模型，
+echo    请在终端运行 node verify.js 而不带 local 参数）
 echo  Next: close the server window, run start.bat again,
 echo  then double-click verify-restart.bat
 echo --------------------------------------------------

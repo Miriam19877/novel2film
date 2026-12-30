@@ -803,31 +803,6 @@ async function loadSample(quiet) {
   } catch { banner('red', '载入示例失败'); }
 }
 
-/* 首屏演示：用离线样本数据填充四个胶片画格并全部点亮，便于展示成品界面。
-   用户一旦编辑原文或点「一键跑通」，正常流程会 resetRun 覆盖这些演示数据。 */
-async function loadDemo() {
-  try {
-    const [mock, sample] = await Promise.all([
-      fetch('/api/mock').then((r) => r.json()),
-      fetch('/api/sample').then((r) => r.json()),
-    ]);
-    if (sample.text) { ta.value = sample.text; ta.dispatchEvent(new Event('input')); }
-    state.mode = 'mock';
-    state.profile = mock.profile;
-    state.script = mock.script;
-    state.board = mock.storyboard;
-    renderStage1();
-    renderStage2();
-    renderStage3();
-    renderTable();
-    [1, 2, 3].forEach((n) => { setStatus(n, 'success'); });
-    enableExports();
-    setDeviceTime();
-  } catch {
-    // 演示数据加载失败不影响后续手动跑通
-  }
-}
-
 async function init() {
   try {
     const h = await fetch('/api/health').then((r) => r.json());
@@ -870,24 +845,20 @@ async function init() {
   // 参数化自动流程：这些场景不加载首屏演示数据
   const qs = new URLSearchParams(location.search);
   const st = qs.get('selftest');
-  let autoFlow = false;
   // ?demo=1：载入示例文本 + 离线样本并自动跑一遍，方便答辩时直接展示成品界面
   if (qs.get('demo') === '1') {
-    autoFlow = true;
     $('#mockMode').checked = true;
     await loadSample(true);
     runAll();
   }
   // ?run=local：不走离线样本，用本地解析引擎真实跑一遍（演示"任意文本都能跑通"）
   if (qs.get('run') === 'local') {
-    autoFlow = true;
     $('#mockMode').checked = false;
     await loadSample(true);
     runAll();
   }
   // ?selftest=empty|invalid：验收用，自动清空/填垃圾内容并点一次「一键跑通」，用于截图失败提示
   if (st === 'empty' || st === 'invalid') {
-    autoFlow = true;
     $('#mockMode').checked = false;
     ta.value = st === 'empty' ? '' : 'hello world';
     ta.dispatchEvent(new Event('input'));
@@ -986,8 +957,7 @@ async function init() {
   updateCount();
   updateFlow();
 
-  // 首屏默认：无参数化流程时用离线样本填充四个画格并点亮
-  if (!autoFlow) await loadDemo();
+  // 首屏保持空白：不再自动填充示例文本与离线演示数据，等待用户粘贴原文
 }
 
 init();
